@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import apiService from '../service/apiService';
 import { Link } from 'react-router-dom';
 import "./job.css"
@@ -8,19 +8,25 @@ function JobListPage() {
     const [jobs, setJobs] = useState([]);          // Lưu danh sách công việc từ Backend
     const [loading, setLoading] = useState(true);    // Trạng thái đang tải dữ liệu
     const [error, setError] = useState(null);        // Lưu thông báo lỗi nếu có
+    const [currentPage, setCurrentPage] = useState(0);
+    const [totalPages, setTotalPages] = useState(0);
+    const [totalElements, setTotalElements] = useState(0);
+    const pageSize = 10;
 
     // 2. GỌI API KHI COMPONENT ĐƯỢC LOAD (MOUNTED)
     useEffect(() => {
         const fetchJobs = async () => {
             try {
                 setLoading(true);
-                const response = await apiService.getAllJobs();
+                const response = await apiService.getAllJobs({ page: currentPage, size: pageSize });
 
                 // Spring Boot Pageable thường trả về object dạng: response.data.content
                 // Nếu Backend của bạn trả trực tiếp mảng, hãy đổi thành: response.data
-                const data = response.data.content || response.data;
+                const data = Array.isArray(response.data) ? response.data : response.data.content || [];
 
                 setJobs(data);
+                setTotalPages(response.data.totalPages ?? (data.length > 0 ? 1 : 0));
+                setTotalElements(response.data.totalElements ?? data.length);
                 setError(null);
             } catch (err) {
                 console.error("Lỗi khi lấy danh sách công việc:", err);
@@ -31,7 +37,13 @@ function JobListPage() {
         };
 
         fetchJobs();
-    }, []);
+    }, [currentPage, pageSize]);
+
+    const getVisiblePages = () => {
+        const startPage = Math.max(0, Math.min(currentPage - 2, totalPages - 5));
+        const endPage = Math.min(totalPages, startPage + 5);
+        return Array.from({ length: endPage - startPage }, (_, index) => startPage + index);
+    };
 
     return (
         <div>
@@ -125,7 +137,7 @@ function JobListPage() {
                     <div className="col-lg-9">
                         <div className="d-flex justify-content-between align-items-center mb-3 bg-white p-3 rounded-3 shadow-sm border border-light-subtle">
                             <span className="text-secondary small fw-medium">
-                                Tìm thấy <strong className="text-primary">{jobs.length}</strong> việc làm công nghệ phù hợp
+                                Tìm thấy <strong className="text-primary">{totalElements}</strong> việc làm công nghệ phù hợp
                             </span>
                         </div>
 
@@ -195,15 +207,46 @@ function JobListPage() {
                             </div>
                         )}
 
-                        {/* PHÂN TRANG TĨNH (TẠM THỜI) */}
-                        <nav aria-label="Page navigation" className="mt-4">
-                            <ul className="pagination justify-content-center shadow-sm d-inline-flex rounded-3 bg-white p-1">
-                                <li className="page-item disabled"><a className="page-link border-0 rounded-2" href="#"><i className="bi bi-chevron-left"></i></a></li>
-                                <li className="page-item active"><a className="page-link border-0 rounded-2" href="#">1</a></li>
-                                <li className="page-item"><a className="page-link border-0 rounded-2" href="#">2</a></li>
-                                <li className="page-item"><a className="page-link border-0 rounded-2" href="#"><i className="bi bi-chevron-right"></i></a></li>
-                            </ul>
-                        </nav>
+                        {!loading && !error && totalPages > 1 && (
+                            <nav aria-label="Page navigation" className="mt-4">
+                                <ul className="pagination justify-content-center shadow-sm d-inline-flex rounded-3 bg-white p-1">
+                                    <li className={`page-item ${currentPage === 0 ? 'disabled' : ''}`}>
+                                        <button
+                                            type="button"
+                                            className="page-link border-0 rounded-2"
+                                            aria-label="Trang trước"
+                                            disabled={currentPage === 0}
+                                            onClick={() => setCurrentPage((page) => page - 1)}
+                                        >
+                                            <i className="bi bi-chevron-left"></i>
+                                        </button>
+                                    </li>
+                                    {getVisiblePages().map((page) => (
+                                        <li className={`page-item ${currentPage === page ? 'active' : ''}`} key={page}>
+                                            <button
+                                                type="button"
+                                                className="page-link border-0 rounded-2"
+                                                aria-current={currentPage === page ? 'page' : undefined}
+                                                onClick={() => setCurrentPage(page)}
+                                            >
+                                                {page + 1}
+                                            </button>
+                                        </li>
+                                    ))}
+                                    <li className={`page-item ${currentPage >= totalPages - 1 ? 'disabled' : ''}`}>
+                                        <button
+                                            type="button"
+                                            className="page-link border-0 rounded-2"
+                                            aria-label="Trang sau"
+                                            disabled={currentPage >= totalPages - 1}
+                                            onClick={() => setCurrentPage((page) => page + 1)}
+                                        >
+                                            <i className="bi bi-chevron-right"></i>
+                                        </button>
+                                    </li>
+                                </ul>
+                            </nav>
+                        )}
 
                     </div>
                 </div>
