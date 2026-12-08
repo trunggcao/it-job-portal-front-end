@@ -11,6 +11,13 @@ function JobListPage() {
     const [currentPage, setCurrentPage] = useState(0);
     const [totalPages, setTotalPages] = useState(0);
     const [totalElements, setTotalElements] = useState(0);
+    const [searchName, setSearchName] = useState("");
+    const [filters, setFilters] = useState({
+        name: "",
+        location: null,
+        level: "",
+        typeJob: "",
+    });
     const pageSize = 10;
 
     // 2. GỌI API KHI COMPONENT ĐƯỢC LOAD (MOUNTED)
@@ -18,7 +25,11 @@ function JobListPage() {
         const fetchJobs = async () => {
             try {
                 setLoading(true);
-                const response = await apiService.getAllJobs({ page: currentPage, size: pageSize });
+                const response = await apiService.searchJobs({
+                    ...filters,
+                    page: currentPage,
+                    size: pageSize,
+                });
 
                 // Spring Boot Pageable thường trả về object dạng: response.data.content
                 // Nếu Backend của bạn trả trực tiếp mảng, hãy đổi thành: response.data
@@ -37,7 +48,7 @@ function JobListPage() {
         };
 
         fetchJobs();
-    }, [currentPage, pageSize]);
+    }, [currentPage, filters, pageSize]);
 
     const getVisiblePages = () => {
         const startPage = Math.max(0, Math.min(currentPage - 2, totalPages - 5));
@@ -45,13 +56,29 @@ function JobListPage() {
         return Array.from({ length: endPage - startPage }, (_, index) => startPage + index);
     };
 
+    const updateFilter = (key, value) => {
+        setCurrentPage(0);
+        setFilters((currentFilters) => ({ ...currentFilters, [key]: value }));
+    };
+
+    const handleSearchSubmit = (event) => {
+        event.preventDefault();
+        updateFilter("name", searchName);
+    };
+
+    const handleClearFilters = () => {
+        setSearchName("");
+        setCurrentPage(0);
+        setFilters({ name: "", location: null, level: "", typeJob: "" });
+    };
+
     return (
         <div>
             {/* SEARCH BAR SECTION */}
             <div className="bg-primary py-4 mb-4 shadow-sm">
                 <div className="container">
-                    <form className="row g-2" onSubmit={(e) => e.preventDefault()}>
-                        <div className="col-md-7">
+                    <form className="row g-2" onSubmit={handleSearchSubmit}>
+                        <div className="col-md-10">
                             <div className="input-group">
                                 <span className="input-group-text bg-white border-end-0 text-muted">
                                     <i className="bi bi-search"></i>
@@ -60,20 +87,9 @@ function JobListPage() {
                                     type="text"
                                     className="form-control border-start-0 py-2.5 shadow-none"
                                     placeholder="Nhập từ khóa tìm kiếm: Vị trí, kỹ năng (Java, Spring Boot, React)..."
+                                    value={searchName}
+                                    onChange={(event) => setSearchName(event.target.value)}
                                 />
-                            </div>
-                        </div>
-                        <div className="col-md-3">
-                            <div className="input-group">
-                                <span className="input-group-text bg-white border-end-0 text-muted">
-                                    <i className="bi bi-geo-alt"></i>
-                                </span>
-                                <select className="form-select border-start-0 py-2.5 text-secondary shadow-none" defaultValue="Tất cả địa điểm">
-                                    <option>Tất cả địa điểm</option>
-                                    <option value="HN">Hà Nội</option>
-                                    <option value="HCM">TP. Hồ Chí Minh</option>
-                                    <option value="DN">Đà Nẵng</option>
-                                </select>
                             </div>
                         </div>
                         <div className="col-md-2">
@@ -96,39 +112,59 @@ function JobListPage() {
                                 <h5 className="fw-bold text-dark mb-0">
                                     <i className="bi bi-funnel-fill text-primary me-2"></i>Bộ lọc nâng cao
                                 </h5>
-                                <a href="#" className="small text-decoration-none">Xóa bộ lọc</a>
+                                <button
+                                    type="button"
+                                    className="btn btn-link p-0 small text-decoration-none"
+                                    onClick={handleClearFilters}
+                                >
+                                    Xóa bộ lọc
+                                </button>
+                            </div>
+
+                            <div className="mb-4">
+                                <label className="form-label small fw-bold text-dark mb-2">Địa điểm</label>
+                                <select
+                                    className="form-select form-select-sm"
+                                    aria-label="Địa điểm"
+                                    value={filters.location ?? ""}
+                                    onChange={(event) => updateFilter("location", event.target.value || null)}
+                                >
+                                    <option value="">Tất cả địa điểm</option>
+                                    <option value="Hồ Chí Minh">Hồ Chí Minh</option>
+                                    <option value="Hà Nội">Hà Nội</option>
+                                    <option value="Đà Nẵng">Đà Nẵng</option>
+                                </select>
                             </div>
 
                             <div className="mb-4">
                                 <label className="form-label small fw-bold text-dark mb-2">Hình thức làm việc</label>
-                                <div className="form-check mb-2 small text-secondary">
-                                    <input className="form-check-input" type="checkbox" id="ft" defaultChecked />
-                                    <label className="form-check-label" htmlFor="ft">Toàn thời gian (Full-time)</label>
-                                </div>
-                                <div className="form-check mb-2 small text-secondary">
-                                    <input className="form-check-input" type="checkbox" id="pt" />
-                                    <label className="form-check-label" htmlFor="pt">Bán thời gian (Part-time)</label>
-                                </div>
-                                <div className="form-check mb-0 small text-secondary">
-                                    <input className="form-check-input" type="checkbox" id="rm" />
-                                    <label className="form-check-label" htmlFor="rm">Làm việc từ xa (Remote)</label>
-                                </div>
+                                <select
+                                    className="form-select form-select-sm"
+                                    aria-label="Hình thức làm việc"
+                                    value={filters.typeJob}
+                                    onChange={(event) => updateFilter("typeJob", event.target.value)}
+                                >
+                                    <option value="">Tất cả hình thức</option>
+                                    <option value="FULL_TIME">Toàn thời gian</option>
+                                    <option value="PART_TIME">Bán thời gian</option>
+                                    <option value="REMOTE">Làm việc từ xa</option>
+                                    <option value="HYBRID">Kết hợp</option>
+                                </select>
                             </div>
 
                             <div className="mb-4">
                                 <label className="form-label small fw-bold text-dark mb-2">Cấp bậc</label>
-                                <div className="form-check mb-2 small text-secondary">
-                                    <input className="form-check-input" type="checkbox" id="lvl1" />
-                                    <label className="form-check-label" htmlFor="lvl1">Intern / Fresher</label>
-                                </div>
-                                <div className="form-check mb-2 small text-secondary">
-                                    <input className="form-check-input" type="checkbox" id="lvl2" defaultChecked />
-                                    <label className="form-check-label" htmlFor="lvl2">Junior / Senior</label>
-                                </div>
-                                <div className="form-check mb-0 small text-secondary">
-                                    <input className="form-check-input" type="checkbox" id="lvl3" defaultChecked />
-                                    <label className="form-check-label" htmlFor="lvl3">Manager / Leader</label>
-                                </div>
+                                <select
+                                    className="form-select form-select-sm"
+                                    aria-label="Cấp bậc"
+                                    value={filters.level}
+                                    onChange={(event) => updateFilter("level", event.target.value)}
+                                >
+                                    <option value="">Tất cả cấp bậc</option>
+                                    <option value="INTERN">Intern</option>
+                                    <option value="FRESHER">Fresher</option>
+                                    <option value="JUNIOR">Junior</option>
+                                </select>
                             </div>
                         </div>
                     </div>

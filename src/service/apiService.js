@@ -6,6 +6,9 @@ const apiService = {
     getAllJobs: (params) => {
         return axiosClient.get('/jobs', { params });
     },
+    searchJobs: (params) => {
+        return axiosClient.get('/jobs/search', { params });
+    },
     getJobById: (jobId) => {
         return axiosClient.get(`/jobs/${jobId}`);
     },
