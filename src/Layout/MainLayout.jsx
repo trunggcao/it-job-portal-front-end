@@ -137,6 +137,20 @@ function MainLayout() {
                                                 <i className="bi bi-person me-2"></i>Thông tin cá nhân
                                             </Link>
                                         </li>
+                                        {currentUser?.role === 'ROLE_CANDIDATE' && (
+                                            <li>
+                                                <Link className="dropdown-item small py-2 text-secondary" to="/profile-cv">
+                                                    <i className="bi bi-person-vcard me-2"></i>Open to Work
+                                                </Link>
+                                            </li>
+                                        )}
+                                        {currentUser?.role === 'ROLE_EMPLOYER' && (
+                                            <li>
+                                                <Link className="dropdown-item small py-2 text-secondary" to="/employer/buy-points">
+                                                    <i className="bi bi-wallet2 me-2"></i>Nạp tiền
+                                                </Link>
+                                            </li>
+                                        )}
                                         <li>
                                             <Link className="dropdown-item small py-2 text-secondary" to="#">
                                                 <i className="bi bi-gear me-2"></i>Cài đặt tài khoản

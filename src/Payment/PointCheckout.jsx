@@ -80,7 +80,7 @@ export default function PointCheckout() {
         <div className="point-checkout d-flex align-items-center py-5">
             <div class="container">
                 <div class="text-center mb-5">
-                    <h2 class="fw-bold text-white mb-2">Chọn Gói Nạp Điểm</h2>
+                    <h2 class="fw-bold mb-2">Chọn Gói Nạp Điểm</h2>
                     <p class="text-secondary">Chọn gói điểm dịch vụ mong muốn và tiến hành thanh toán</p>
                 </div>
 
@@ -120,7 +120,7 @@ export default function PointCheckout() {
 
                     <div class="col-lg-4">
                         <div class="summary-card p-4 text-center">
-                            <h4 class="fw-bold text-white mb-4">Thông Tin Đơn Hàng</h4>
+                            <h4 class="fw-bold mb-4">Thông Tin Đơn Hàng</h4>
 
                             <div class="d-flex justify-content-between align-items-center mb-3">
                                 <span class="text-secondary">Gói đang chọn:</span>
@@ -129,9 +129,9 @@ export default function PointCheckout() {
                                 </span>
                             </div>
 
-                            <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom border-secondary">
+                            <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom border-light">
                                 <span class="text-secondary">Tổng thanh toán:</span>
-                                <span class="fw-bold fs-4 text-white">
+                                <span class="fw-bold fs-4">
                                     {selectedPackage ? `${Number(selectedPackage.price).toLocaleString('vi-VN')} VNĐ` : '-'}
                                 </span>
                             </div>
