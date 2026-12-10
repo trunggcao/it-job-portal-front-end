@@ -1,6 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import apiService from '../../service/apiService';
 import { ToastContainer, toast } from 'react-toastify';
+import Pagination from '../../components/Pagination';
+import { getPageData } from '../../utils/pagination';
+
+const pageSize = 10;
 
 function AdminBlogs() {
     // --- KHAI BÁO CÁC STATE QUẢN LÝ ---
@@ -8,6 +12,11 @@ function AdminBlogs() {
     const [categories, setCategories] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [currentPage, setCurrentPage] = useState(0);
+    const [totalPages, setTotalPages] = useState(0);
+    const [totalElements, setTotalElements] = useState(0);
+    const [selectedCategory, setSelectedCategory] = useState('');
+    const [refreshKey, setRefreshKey] = useState(0);
 
     const [showModal, setShowModal] = useState(false);
     const [isEditMode, setIsEditMode] = useState(false);
@@ -27,28 +36,40 @@ function AdminBlogs() {
     const [isDragging, setIsDragging] = useState(false);
 
     // --- GỌI API LẤY DANH SÁCH BAN ĐẦU ---
-    const fetchAdminData = async () => {
-        try {
-            setLoading(true);
-            const [blogsRes, categoriesRes] = await Promise.all([
-                apiService.adminGetAllBlogs(),
-                apiService.getBlogCategories()
-            ]);
-            setBlogs(blogsRes.data || []);
-            setCategories(categoriesRes.data || []);
-            setError(null);
-        } catch (err) {
-            console.error("Lỗi tải dữ liệu admin:", err);
-            setError("Không thể đồng bộ dữ liệu với máy chủ hệ thống.");
-            toast.error("Lỗi: Không thể đồng bộ dữ liệu từ hệ thống!");
-        } finally {
-            setLoading(false);
-        }
-    };
-
     useEffect(() => {
+        let isCurrentRequest = true;
+        const fetchAdminData = async () => {
+            try {
+                setLoading(true);
+                const [blogsRes, categoriesRes] = await Promise.all([
+                    selectedCategory
+                        ? apiService.adminGetBlogsByCategory(selectedCategory, { page: currentPage, size: pageSize })
+                        : apiService.adminGetAllBlogs({ page: currentPage, size: pageSize }),
+                    apiService.getBlogCategories()
+                ]);
+                const pageData = getPageData(blogsRes);
+                if (isCurrentRequest) {
+                    setBlogs(pageData.content);
+                    setTotalPages(pageData.totalPages);
+                    setTotalElements(pageData.totalElements);
+                    setCategories(categoriesRes.data || []);
+                    setError(null);
+                }
+            } catch (err) {
+                console.error("Lỗi tải dữ liệu admin:", err);
+                if (isCurrentRequest) {
+                    setError(err.response?.data?.message || err.message || "Không thể đồng bộ dữ liệu với máy chủ hệ thống.");
+                    toast.error("Lỗi: Không thể đồng bộ dữ liệu từ hệ thống!");
+                }
+            } finally {
+                if (isCurrentRequest) setLoading(false);
+            }
+        };
         fetchAdminData();
-    }, []);
+        return () => {
+            isCurrentRequest = false;
+        };
+    }, [currentPage, selectedCategory, refreshKey]);
 
     // --- XỬ LÝ KÉO THẢ & CHỌN ẢNH ---
     const processFile = (file) => {
@@ -137,7 +158,7 @@ function AdminBlogs() {
             } else {
                 toast.info("Đã hạ bài viết xuống chế độ ẩn.");
             }
-        } catch (err) {
+        } catch {
             toast.error("Lỗi khi thay đổi trạng thái xuất bản.");
         }
     };
@@ -149,7 +170,12 @@ function AdminBlogs() {
                 await apiService.adminDeleteBlog(id);
                 setBlogs(blogs.filter(b => b.id !== id));
                 toast.success("Xóa bài viết thành công!");
-            } catch (err) {
+                if (blogs.length === 1 && currentPage > 0) {
+                    setCurrentPage(currentPage - 1);
+                } else {
+                    setRefreshKey((key) => key + 1);
+                }
+            } catch {
                 toast.error("Lỗi khi xóa bài viết.");
             }
         }
@@ -185,7 +211,7 @@ function AdminBlogs() {
             setImagePreview(fetchedImage);
             setSelectedFile(null); // Chưa chọn file mới thì reset file thô về null
             setShowModal(true);
-        } catch (err) {
+        } catch {
             toast.error("Không thể lấy thông tin chi tiết bài viết cần sửa.");
         }
     };
@@ -224,8 +250,12 @@ function AdminBlogs() {
 
             setShowModal(false);
             setSelectedFile(null); // Xóa file thô sau khi submit thành công
-            fetchAdminData();
-        } catch (err) {
+            if (isEditMode || currentPage === 0) {
+                setRefreshKey((key) => key + 1);
+            } else {
+                setCurrentPage(0);
+            }
+        } catch {
             toast.error("Lỗi trong quá trình xử lý lưu bài viết.");
         }
     };
@@ -290,16 +320,32 @@ function AdminBlogs() {
 
             <div className="card table-card p-4 bg-white">
                 {/* HEADER MANAGEMENT */}
-                <div className="d-flex justify-content-between align-items-center mb-4">
+                <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
                     <h5 className="fw-bold text-dark mb-0">
                         <i className="bi bi-newspaper text-info me-2"></i>Quản lý bài viết (Blogs Admin)
                     </h5>
-                    <button
-                        className="btn btn-info btn-sm text-white fw-semibold px-3 py-2"
-                        onClick={openCreateModal}
-                    >
-                        <i className="bi bi-plus-lg me-1"></i>Viết bài mới
-                    </button>
+                    <div className="d-flex flex-column flex-sm-row gap-2">
+                        <select
+                            className="form-select form-select-sm"
+                            value={selectedCategory}
+                            onChange={(event) => {
+                                setCurrentPage(0);
+                                setSelectedCategory(event.target.value);
+                            }}
+                            aria-label="Lọc bài viết theo danh mục"
+                        >
+                            <option value="">Tất cả danh mục</option>
+                            {categories.map((category) => (
+                                <option key={category.id} value={category.id}>{category.categoryName}</option>
+                            ))}
+                        </select>
+                        <button
+                            className="btn btn-info btn-sm text-white fw-semibold px-3 py-2 text-nowrap"
+                            onClick={openCreateModal}
+                        >
+                            <i className="bi bi-plus-lg me-1"></i>Viết bài mới
+                        </button>
+                    </div>
                 </div>
 
                 {/* BẢNG DỮ LIỆU */}
@@ -374,6 +420,15 @@ function AdminBlogs() {
                         </table>
                     </div>
                 )}
+                <div className="d-flex justify-content-between align-items-center mt-3 small text-secondary">
+                    <span>Hiển thị {blogs.length} / {totalElements} bài viết</span>
+                </div>
+                <Pagination
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    loading={loading}
+                    onPageChange={setCurrentPage}
+                />
             </div>
 
             {/* FORM DIALOG MODAL (THÊM / SỬA BÀI VIẾT) */}

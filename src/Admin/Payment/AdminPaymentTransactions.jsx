@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
-import { toast } from 'react-toastify';
 import apiService from '../../service/apiService';
 import './AdminPayment.css';
+import Pagination from '../../components/Pagination';
+import { getPageData } from '../../utils/pagination';
+
+const pageSize = 10;
 
 const formatDate = (value) => {
     if (!value) return null;
@@ -57,18 +60,25 @@ function AdminPaymentTransactions() {
     const [transactions, setTransactions] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [currentPage, setCurrentPage] = useState(0);
+    const [totalPages, setTotalPages] = useState(0);
+    const [totalElements, setTotalElements] = useState(0);
+    const [refreshKey, setRefreshKey] = useState(0);
 
     useEffect(() => {
         let isMounted = true;
 
         const fetchTransactions = async () => {
             try {
-                const response = await apiService.getAllTransactions();
-                const data = response?.data ?? response;
-                if (!Array.isArray(data)) {
-                    throw new Error('Dữ liệu lịch sử giao dịch không hợp lệ.');
+                setLoading(true);
+                setError('');
+                const response = await apiService.getAllTransactions({ page: currentPage, size: pageSize });
+                const pageData = getPageData(response);
+                if (isMounted) {
+                    setTransactions(pageData.content);
+                    setTotalPages(pageData.totalPages);
+                    setTotalElements(pageData.totalElements);
                 }
-                if (isMounted) setTransactions(data);
             } catch (requestError) {
                 console.error('Lỗi tải lịch sử giao dịch:', requestError);
                 if (isMounted) {
@@ -83,26 +93,12 @@ function AdminPaymentTransactions() {
         return () => {
             isMounted = false;
         };
-    }, []);
+    }, [currentPage, refreshKey]);
 
-    const handleRetry = async () => {
+    const handleRetry = () => {
         setLoading(true);
         setError('');
-        try {
-            const response = await apiService.getAllTransactions();
-            const data = response?.data ?? response;
-            if (!Array.isArray(data)) {
-                throw new Error('Dữ liệu lịch sử giao dịch không hợp lệ.');
-            }
-            setTransactions(data);
-        } catch (requestError) {
-            console.error('Lỗi tải lịch sử giao dịch:', requestError);
-            const message = requestError.response?.data?.message || requestError.message || 'Không thể tải lịch sử giao dịch.';
-            setError(message);
-            toast.error(message);
-        } finally {
-            setLoading(false);
-        }
+        setRefreshKey((key) => key + 1);
     };
 
     return (
@@ -119,6 +115,7 @@ function AdminPaymentTransactions() {
                 </div>
 
                 {error && <div className="alert alert-danger" role="alert">{error}</div>}
+                <div className="small text-secondary mb-3">Tổng cộng {totalElements} giao dịch</div>
 
                 <div className="table-responsive">
                     <table className="table table-hover align-middle mb-0">
@@ -174,6 +171,12 @@ function AdminPaymentTransactions() {
                         </tbody>
                     </table>
                 </div>
+                <Pagination
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    loading={loading}
+                    onPageChange={setCurrentPage}
+                />
             </div>
         </section>
     );

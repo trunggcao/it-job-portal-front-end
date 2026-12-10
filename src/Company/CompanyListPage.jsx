@@ -1,5 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import apiService from '../service/apiService'; // Điều chỉnh đường dẫn phù hợp với project của bạn
+import Pagination from '../components/Pagination';
+import { getPageData } from '../utils/pagination';
+
+const pageSize = 10;
 
 function CompanyListPage() {
     // 1. KHAI BÁO CÁC STATE
@@ -10,33 +14,49 @@ function CompanyListPage() {
     // State phục vụ việc tìm kiếm
     const [searchKeyword, setSearchKeyword] = useState("");
     const [query, setQuery] = useState(""); // Lưu giá trị thực tế khi bấm nút "Tìm công ty"
+    const [currentPage, setCurrentPage] = useState(0);
+    const [totalPages, setTotalPages] = useState(0);
+    const [totalElements, setTotalElements] = useState(0);
 
     // 2. HÀM GỌI API LẤY DANH SÁCH CÔNG TY
     useEffect(() => {
+        let isCurrentRequest = true;
+
         const fetchCompanies = async () => {
             try {
                 setLoading(true);
-                // Truyền từ khóa tìm kiếm (nếu có) vào API
-                const response = await apiService.getAllCompanies(query);
+                const response = await apiService.getAllCompanies({
+                    ...(query ? { keyword: query } : {}),
+                    page: currentPage,
+                    size: pageSize
+                });
+                const pageData = getPageData(response);
 
-                // Giả định backend trả về mảng dữ liệu nằm ở response.data
-                setCompanies(response.data || []);
-                setError(null);
+                if (isCurrentRequest) {
+                    setCompanies(pageData.content);
+                    setTotalPages(pageData.totalPages);
+                    setTotalElements(pageData.totalElements);
+                    setError(null);
+                }
             } catch (err) {
                 console.error("Lỗi khi tải danh sách công ty:", err);
-                setError("Không thể kết nối đến máy chủ. Vui lòng thử lại sau.");
+                if (isCurrentRequest) setError(err.response?.data?.message || err.message || "Không thể kết nối đến máy chủ. Vui lòng thử lại sau.");
             } finally {
-                setLoading(false);
+                if (isCurrentRequest) setLoading(false);
             }
         };
 
         fetchCompanies();
-    }, [query]); // Mỗi khi 'query' thay đổi, useEffect này sẽ tự động chạy lại
+        return () => {
+            isCurrentRequest = false;
+        };
+    }, [query, currentPage]);
 
     // 3. XỬ LÝ SỰ KIỆN KHI BẤM SUBMIT FORM TÌM KIẾM
     const handleSearchSubmit = (e) => {
         e.preventDefault();
-        setQuery(searchKeyword); // Cập nhật query để kích hoạt useEffect gọi lại API
+        setCurrentPage(0);
+        setQuery(searchKeyword.trim()); // Cập nhật query để kích hoạt useEffect gọi lại API
     };
 
     return (
@@ -83,7 +103,7 @@ function CompanyListPage() {
                 {/* Tiêu đề hiển thị số lượng kết quả */}
                 <div className="d-flex justify-content-between align-items-center mb-4">
                     <span className="text-secondary small fw-medium">
-                        Hiển thị danh sách <strong className="text-primary">{companies.length < 10 ? `0${companies.length}` : companies.length}</strong> doanh nghiệp nổi bật
+                        Hiển thị <strong className="text-primary">{companies.length}</strong> / <strong>{totalElements}</strong> doanh nghiệp
                     </span>
                 </div>
 
@@ -159,23 +179,12 @@ function CompanyListPage() {
                     </div>
                 )}
 
-                {/* BỘ PHÂN TRANG (PAGINATION STUB) */}
-                <nav aria-label="Page navigation" className="mt-5">
-                    <ul className="pagination justify-content-center rounded-3 shadow-sm d-inline-flex bg-white p-1">
-                        <li className="page-item disabled">
-                            <a className="page-link border-0 rounded-2" href="#"><i className="bi bi-chevron-left"></i></a>
-                        </li>
-                        <li className="page-item active">
-                            <a className="page-link border-0 rounded-2" href="#">1</a>
-                        </li>
-                        <li className="page-item">
-                            <a className="page-link border-0 rounded-2" href="#">2</a>
-                        </li>
-                        <li className="page-item">
-                            <a className="page-link border-0 rounded-2" href="#"><i className="bi bi-chevron-right"></i></a>
-                        </li>
-                    </ul>
-                </nav>
+                <Pagination
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    loading={loading}
+                    onPageChange={setCurrentPage}
+                />
 
             </div>
         </div>
