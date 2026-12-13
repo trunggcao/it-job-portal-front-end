@@ -52,8 +52,11 @@ const apiService = {
     login: (authDTO) => {
         return axiosClient.post('/login', authDTO);
     },
-    applyJob: (jobId, resumeDTO) => {
-        return axiosClient.post(`/candidate/resumes/apply/jobs/${jobId}`, resumeDTO);
+    applyJob: (jobId, resumeData) => {
+        const config = resumeData instanceof FormData
+            ? { headers: { 'Content-Type': 'multipart/form-data' } }
+            : undefined;
+        return axiosClient.post(`/candidate/resumes/apply/jobs/${jobId}`, resumeData, config);
     },
     getMyProfile: () => {
         return axiosClient.get('/me');
@@ -68,6 +71,11 @@ const apiService = {
     },
     getResumesByJobId: (jobId) => {
         return axiosClient.get(`/recruiter/resumes/jobs/${jobId}`);
+    },
+    downloadResume: (resumeId) => {
+        return axiosClient.get(`/recruiter/resumes/${resumeId}/download`, {
+            responseType: 'blob',
+        });
     },
 
     //skill API
