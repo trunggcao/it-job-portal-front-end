@@ -1,16 +1,18 @@
 import { Outlet, Link, useNavigate } from 'react-router-dom';
 import NotificationBell from '../components/NotificationBell';
+import { useAuth } from '../Auth/AuthContext';
 import './MainLayout.css';
 
 function MainLayout() {
     const navigate = useNavigate();
+    const { user } = useAuth();
 
     // 1. LẤY THÔNG TIN ĐĂNG NHẬP TỪ LOCALSTORAGE
     const token = localStorage.getItem('token');
     const userRaw = localStorage.getItem('user');
 
     // Ép kiểu chuỗi JSON từ localStorage về Object an toàn
-    const currentUser = userRaw ? JSON.parse(userRaw) : null;
+    const currentUser = user || (userRaw ? JSON.parse(userRaw) : null);
 
     // 2. HÀM XỬ LÝ ĐĂNG XUẤT
     const handleLogout = (e) => {
@@ -105,68 +107,73 @@ function MainLayout() {
                                 <>
                                     <NotificationBell token={token} />
                                     <div className="dropdown">
-                                    <a
-                                        className="d-flex align-items-center text-decoration-none dropdown-toggle text-dark fw-medium"
-                                        href="#"
-                                        role="button"
-                                        id="userDropdown"
-                                        data-bs-toggle="dropdown"
-                                        aria-expanded="false"
-                                    >
-                                        <img
-                                            src={currentUser?.profileImageUrl || "https://ui-avatars.com/api/?name=User"}
-                                            alt="Avatar"
-                                            className="rounded-circle me-2"
-                                            style={{ width: '32px', height: '32px', objectFit: 'cover' }}
-                                        />
-                                        <span className="small text-truncate" style={{ maxWidth: '120px' }}>
-                                            {currentUser?.fullName || "Tài khoản"}
-                                        </span>
-                                    </a>
-
-                                    <ul className="dropdown-menu dropdown-menu-end border-0 shadow-sm mt-2" aria-labelledby="userDropdown">
-                                        <li className="dropdown-header border-bottom pb-2 mb-1">
-                                            <div className="fw-bold text-dark">{currentUser?.fullName}</div>
-                                            <div className="small text-muted text-truncate" style={{ maxWidth: '180px' }}>{currentUser?.email}</div>
-                                            <span className={`badge mt-1 ${currentUser?.role === 'ROLE_EMPLOYER' ? 'bg-warning text-dark' : 'bg-primary'}`}>
-                                                {currentUser?.role === 'ROLE_EMPLOYER' ? 'Nhà tuyển dụng' : 'Ứng viên'}
+                                        <a
+                                            className="d-flex align-items-center text-decoration-none dropdown-toggle text-dark fw-medium"
+                                            href="#"
+                                            role="button"
+                                            id="userDropdown"
+                                            data-bs-toggle="dropdown"
+                                            aria-expanded="false"
+                                        >
+                                            <img
+                                                src={currentUser?.profileImageUrl || "https://ui-avatars.com/api/?name=User"}
+                                                alt="Avatar"
+                                                className="rounded-circle me-2"
+                                                style={{ width: '32px', height: '32px', objectFit: 'cover' }}
+                                            />
+                                            <span className="small text-truncate" style={{ maxWidth: '120px' }}>
+                                                {currentUser?.fullName || "Tài khoản"}
                                             </span>
-                                        </li>
-                                        <li>
-                                            <Link className="dropdown-item small py-2 text-secondary" to="#">
-                                                <i className="bi bi-person me-2"></i>Thông tin cá nhân
-                                            </Link>
-                                        </li>
-                                        {currentUser?.role === 'ROLE_CANDIDATE' && (
+                                        </a>
+
+                                        <ul className="dropdown-menu dropdown-menu-end border-0 shadow-sm mt-2" aria-labelledby="userDropdown">
+                                            <li className="dropdown-header border-bottom pb-2 mb-1">
+                                                <div className="fw-bold text-dark">{currentUser?.fullName}</div>
+                                                <div className="small text-muted text-truncate" style={{ maxWidth: '180px' }}>{currentUser?.email}</div>
+                                                <span className={`badge mt-1 ${currentUser?.role === 'ROLE_EMPLOYER' ? 'bg-warning text-dark' : 'bg-primary'}`}>
+                                                    {currentUser?.role === 'ROLE_EMPLOYER' ? 'Nhà tuyển dụng' : 'Ứng viên'}
+                                                </span>
+                                                {currentUser?.role === 'ROLE_EMPLOYER' && (
+                                                    <div className="small text-muted mt-1">
+                                                        Điểm hiện có: <strong>{currentUser.points ?? 0}</strong>
+                                                    </div>
+                                                )}
+                                            </li>
                                             <li>
-                                                <Link className="dropdown-item small py-2 text-secondary" to="/profile-cv">
-                                                    <i className="bi bi-person-vcard me-2"></i>Open to Work
+                                                <Link className="dropdown-item small py-2 text-secondary" to="#">
+                                                    <i className="bi bi-person me-2"></i>Thông tin cá nhân
                                                 </Link>
                                             </li>
-                                        )}
-                                        {currentUser?.role === 'ROLE_EMPLOYER' && (
+                                            {currentUser?.role === 'ROLE_CANDIDATE' && (
+                                                <li>
+                                                    <Link className="dropdown-item small py-2 text-secondary" to="/profile-cv">
+                                                        <i className="bi bi-person-vcard me-2"></i>Open to Work
+                                                    </Link>
+                                                </li>
+                                            )}
+                                            {currentUser?.role === 'ROLE_EMPLOYER' && (
+                                                <li>
+                                                    <Link className="dropdown-item small py-2 text-secondary" to="/employer/buy-points">
+                                                        <i className="bi bi-wallet2 me-2"></i>Nạp điểm
+                                                    </Link>
+                                                </li>
+                                            )}
                                             <li>
-                                                <Link className="dropdown-item small py-2 text-secondary" to="/employer/buy-points">
-                                                    <i className="bi bi-wallet2 me-2"></i>Nạp tiền
+                                                <Link className="dropdown-item small py-2 text-secondary" to="#">
+                                                    <i className="bi bi-gear me-2"></i>Cài đặt tài khoản
                                                 </Link>
                                             </li>
-                                        )}
-                                        <li>
-                                            <Link className="dropdown-item small py-2 text-secondary" to="#">
-                                                <i className="bi bi-gear me-2"></i>Cài đặt tài khoản
-                                            </Link>
-                                        </li>
-                                        <li><hr className="dropdown-divider" /></li>
-                                        <li>
-                                            <a
-                                                className="dropdown-item small py-2 text-danger fw-medium"
-                                                href="#"
-                                                onClick={handleLogout}
-                                            >
-                                                <i className="bi bi-box-arrow-right me-2"></i>Đăng xuất
-                                            </a>
-                                        </li>
-                                    </ul>
+                                            <li><hr className="dropdown-divider" /></li>
+                                            <li>
+                                                <a
+                                                    className="dropdown-item small py-2 text-danger fw-medium"
+                                                    href="#"
+                                                    onClick={handleLogout}
+                                                >
+                                                    <i className="bi bi-box-arrow-right me-2"></i>Đăng xuất
+                                                </a>
+                                            </li>
+                                        </ul>
                                     </div>
                                 </>
                             )}
