@@ -69,7 +69,7 @@ function UserProfilePage() {
     // 3. HÀM XỬ LÝ LƯU THAY ĐỔI THÔNG TIN
     const handleSaveProfile = async (e) => {
         e.preventDefault();
-        // Bạn có thể viết thêm API PUT/POST để cập nhật fullName tại đây nếu cần
+
         alert(`Đang phát triển tính năng cập nhật cho: ${editFullName}`);
     };
 

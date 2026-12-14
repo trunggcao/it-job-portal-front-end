@@ -149,7 +149,6 @@ function EmployerDashboard() {
 
             {/* BANNER THÔNG BÁO TRẠNG THÁI DOANH NGHIỆP */}
             {!isCompanyActive ? (
-                // 1. GIAO DIỆN KHI CHƯA XÁC THỰC (Giữ nguyên logic cũ của bạn)
                 <div className="alert alert-warning border-0 shadow-sm d-flex align-items-center justify-content-between p-3 mb-4 rounded-3" role="alert">
                     <div className="d-flex align-items-center text-dark">
                         <i className="bi bi-shield-exclamation text-warning fs-3 me-3"></i>
@@ -170,7 +169,6 @@ function EmployerDashboard() {
                     </Link>
                 </div>
             ) : (
-                // 2. GIAO DIỆN KHI ĐÃ XÁC THỰC THÀNH CÔNG (Chuyển đổi nút thành Xem lịch sử)
                 <div className="alert alert-success border-0 shadow-sm d-flex align-items-center justify-content-between p-3 mb-4 rounded-3" role="alert" style={{ backgroundColor: '#e8f5e9' }}>
                     <div className="d-flex align-items-center text-dark">
                         <i className="bi bi-patch-check-fill text-success fs-3 me-3"></i>
@@ -329,7 +327,7 @@ function EmployerDashboard() {
                 </div>
             </div>
 
-            {/* === POPUP MODAL XEM CV THỰC TẾ === */}
+            {/* === POPUP MODAL XEM CV === */}
             <div className="modal fade" id="resumeModal" tabIndex="-1" aria-labelledby="resumeModalLabel" aria-hidden="true">
                 <div className="modal-dialog modal-lg modal-dialog-centered">
                     <div className="modal-content border-0 shadow">

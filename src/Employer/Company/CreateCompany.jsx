@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../Auth/AuthContext'; // Import hook useAuth
-import apiService from '../../service/apiService';   // Import apiService của bạn
+import apiService from '../../service/apiService';
 import './employer-company.css';
 
 // 1. Import Toastify
@@ -75,7 +75,7 @@ function CreateCompany() {
     const submitData = async () => {
         // Đảm bảo user đã đăng nhập và có ID trước khi gửi
         if (!user || !user.id) {
-            toast.warn("⚠️ Không tìm thấy thông tin tài khoản nhà tuyển dụng! Vui lòng đăng nhập lại.");
+            toast.warn("Không tìm thấy thông tin tài khoản nhà tuyển dụng! Vui lòng đăng nhập lại.");
             return;
         }
 

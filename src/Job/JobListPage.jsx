@@ -31,8 +31,7 @@ function JobListPage() {
                     size: pageSize,
                 });
 
-                // Spring Boot Pageable thường trả về object dạng: response.data.content
-                // Nếu Backend của bạn trả trực tiếp mảng, hãy đổi thành: response.data
+
                 const data = Array.isArray(response.data) ? response.data : response.data.content || [];
 
                 setJobs(data);

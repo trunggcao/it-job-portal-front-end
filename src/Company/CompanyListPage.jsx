@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import apiService from '../service/apiService'; // Điều chỉnh đường dẫn phù hợp với project của bạn
+import apiService from '../service/apiService';
 import Pagination from '../components/Pagination';
 import { getPageData } from '../utils/pagination';
 
