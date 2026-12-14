@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import apiService from '../service/apiService';// Điều chỉnh đường dẫn chính xác của dự án bạn
+import { getApiErrorMessage } from '../utils/apiError';
 
 function RegisterPage() {
     const navigate = useNavigate();
@@ -34,6 +35,21 @@ function RegisterPage() {
         setError(null);
         setSuccessMessage(null);
 
+        if (!formData.fullName.trim()) {
+            setError("Vui lòng nhập họ và tên.");
+            return;
+        }
+
+        if (!formData.email.trim()) {
+            setError("Vui lòng nhập địa chỉ email.");
+            return;
+        }
+
+        if (!formData.password.trim() || formData.password.length < 6 || formData.password.length > 100) {
+            setError("Mật khẩu phải có từ 6 đến 100 ký tự.");
+            return;
+        }
+
         // Kiểm tra khớp mật khẩu ở phía Client trước
         if (formData.password !== formData.confirmPassword) {
             setError("Mật khẩu nhập lại không trùng khớp!");
@@ -45,8 +61,8 @@ function RegisterPage() {
 
             // Đóng gói dữ liệu chuẩn UserDTO để gửi sang Spring Boot
             const userDTO = {
-                fullName: formData.fullName,
-                email: formData.email,
+                fullName: formData.fullName.trim(),
+                email: formData.email.trim(),
                 password: formData.password,
                 role: formData.role,
                 profileImageUrl: formData.profileImageUrl || "https://ui-avatars.com/api/?name=" + encodeURIComponent(formData.fullName)
@@ -70,8 +86,7 @@ function RegisterPage() {
         } catch (err) {
             console.error("Lỗi đăng ký:", err);
             if (err.response && err.response.data) {
-                // Nhận thông báo lỗi từ phía Spring Boot trả về
-                setError(err.response.data.message || "Đăng ký thất bại, vui lòng kiểm tra lại dữ liệu.");
+                setError(getApiErrorMessage(err, "Đăng ký thất bại, vui lòng kiểm tra lại dữ liệu."));
             } else {
                 setError("Có lỗi xảy ra khi kết nối đến máy chủ.");
             }
@@ -111,6 +126,7 @@ function RegisterPage() {
                                     className="form-control form-control-sm text-dark"
                                     name="fullName"
                                     required
+                                    maxLength={100}
                                     value={formData.fullName}
                                     onChange={handleInputChange}
                                     placeholder="Nguyễn Văn A"
@@ -124,6 +140,7 @@ function RegisterPage() {
                                     className="form-control form-control-sm text-dark"
                                     name="email"
                                     required
+                                    maxLength={150}
                                     value={formData.email}
                                     onChange={handleInputChange}
                                     placeholder="name@example.com"
@@ -150,6 +167,8 @@ function RegisterPage() {
                                     className="form-control form-control-sm text-dark"
                                     name="password"
                                     required
+                                    minLength={6}
+                                    maxLength={100}
                                     value={formData.password}
                                     onChange={handleInputChange}
                                     placeholder="Tối thiểu 6 ký tự"

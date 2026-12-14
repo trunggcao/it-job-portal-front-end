@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 // Import apiService của bạn
 import apiService from '../service/apiService';
+import { getApiErrorMessage } from '../utils/apiError';
 
 function UpdateJob() {
     // useParams lấy chính xác jobId từ URL do thẻ <Link> truyền sang
@@ -109,8 +110,22 @@ function UpdateJob() {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
+        if (!formData.name.trim() || formData.name.length > 200 ||
+            !formData.location.trim() || formData.location.length > 255 ||
+            !formData.description.trim() || !formData.requirement.trim()) {
+            setMessage({ type: 'danger', text: 'Vui lòng nhập đầy đủ thông tin hợp lệ cho vị trí tuyển dụng.' });
+            return;
+        }
+
         if (formData.selectedSkills.length === 0) {
             setMessage({ type: 'danger', text: ' Vui lòng chọn ít nhất một kỹ năng yêu cầu!' });
+            return;
+        }
+
+        const salary = formData.salary === '' ? null : Number(formData.salary);
+        if ((salary !== null && (!Number.isFinite(salary) || salary < 0)) ||
+            !formData.startDate || !formData.endDate || formData.endDate < formData.startDate) {
+            setMessage({ type: 'danger', text: 'Mức lương phải từ 0 trở lên và hạn cuối không được trước ngày bắt đầu.' });
             return;
         }
 
@@ -119,12 +134,12 @@ function UpdateJob() {
 
         // Tạo jobDTO payload hoàn chỉnh tương thích 100% với Backend định dạng dữ liệu kiểm thử
         const jobDataPayload = {
-            name: formData.name,
-            location: formData.location,
-            salary: formData.salary ? parseFloat(formData.salary) : 0.0,
+            name: formData.name.trim(),
+            location: formData.location.trim(),
+            salary,
             level: formData.level,
-            description: formData.description,
-            requirement: formData.requirement,
+            description: formData.description.trim(),
+            requirement: formData.requirement.trim(),
             typeJob: formData.typeJob,
             startDate: formData.startDate, // Giữ nguyên ngày tạo cũ từ DB
             endDate: formData.endDate,
@@ -146,7 +161,7 @@ function UpdateJob() {
             console.error("Lỗi khi cập nhật tin bài:", error);
             setMessage({
                 type: 'danger',
-                text: error.response?.data?.message || ' Lỗi hệ thống, không thể cập nhật bài đăng!'
+                text: getApiErrorMessage(error, ' Lỗi hệ thống, không thể cập nhật bài đăng!')
             });
         } finally {
             setLoading(false);
@@ -195,13 +210,13 @@ function UpdateJob() {
                                 {/* PHẦN 1: THÔNG TIN VỊ TRÍ */}
                                 <div className="mb-3">
                                     <label className="form-label small fw-bold text-secondary">Tên vị trí công việc <span className="text-danger">*</span></label>
-                                    <input type="text" name="name" className="form-control py-2" required value={formData.name} onChange={handleInputChange} />
+                                    <input type="text" name="name" className="form-control py-2" maxLength={200} required value={formData.name} onChange={handleInputChange} />
                                 </div>
 
                                 <div className="row g-3 mb-3">
                                     <div className="col-md-6">
                                         <label className="form-label small fw-bold text-secondary">Địa điểm làm việc <span className="text-danger">*</span></label>
-                                        <input type="text" name="location" className="form-control py-2" required value={formData.location} onChange={handleInputChange} />
+                                        <input type="text" name="location" className="form-control py-2" maxLength={255} required value={formData.location} onChange={handleInputChange} />
                                     </div>
                                     <div className="col-md-6">
                                         <label className="form-label small fw-bold text-secondary">Cấp bậc công việc <span className="text-danger">*</span></label>
@@ -225,7 +240,7 @@ function UpdateJob() {
                                     </div>
                                     <div className="col-md-6">
                                         <label className="form-label small fw-bold text-secondary">Mức lương (vnđ)</label>
-                                        <input type="number" name="salary" className="form-control py-2" value={formData.salary || ''} onChange={handleInputChange} placeholder="Để trống nếu thỏa thuận" />
+                                        <input type="number" name="salary" className="form-control py-2" min="0" step="any" value={formData.salary || ''} onChange={handleInputChange} placeholder="Để trống nếu thỏa thuận" />
                                     </div>
                                 </div>
 
@@ -279,7 +294,7 @@ function UpdateJob() {
 
                                 <div className="mb-4 col-md-6">
                                     <label className="form-label small fw-bold text-secondary">Hạn cuối tiếp nhận hồ sơ <span className="text-danger">*</span></label>
-                                    <input type="date" name="endDate" className="form-control py-2" required value={formData.endDate} onChange={handleInputChange} />
+                                    <input type="date" name="endDate" className="form-control py-2" min={formData.startDate || undefined} required value={formData.endDate} onChange={handleInputChange} />
                                 </div>
 
                                 {/* HÀNH ĐỘNG HỦY / LƯU THAY ĐỔI */}

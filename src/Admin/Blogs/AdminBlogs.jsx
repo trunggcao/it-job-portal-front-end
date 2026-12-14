@@ -3,6 +3,7 @@ import apiService from '../../service/apiService';
 import { ToastContainer, toast } from 'react-toastify';
 import Pagination from '../../components/Pagination';
 import { getPageData } from '../../utils/pagination';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 const pageSize = 10;
 
@@ -219,6 +220,18 @@ function AdminBlogs() {
     // --- SUBMIT FORM LƯU DỮ LIỆU ---
     const handleFormSubmit = async (e) => {
         e.preventDefault();
+        const title = formData.title.trim();
+        const content = formData.content.trim();
+        if ((!isEditMode && (!title || !content || !formData.categoryId)) ||
+            (title && title.length > 255) ||
+            (isEditMode && formData.title && !title) ||
+            (isEditMode && formData.content && !content)) {
+            toast.error(isEditMode
+                ? 'Tiêu đề tối đa 255 ký tự; tiêu đề hoặc nội dung đã nhập không được chỉ chứa khoảng trắng.'
+                : 'Vui lòng nhập tiêu đề, nội dung và danh mục hợp lệ.');
+            return;
+        }
+
         try {
             let finalImageUrl = formData.image; // Mặc định lấy URL ảnh hiện tại (phục vụ Edit khi không đổi ảnh)
 
@@ -235,10 +248,14 @@ function AdminBlogs() {
             }
 
             // Bước 2: Chuẩn bị dữ liệu JSON cuối cùng kèm theo URL ảnh mới/cũ gửi về Backend Java của bạn
-            const dataToSubmit = {
-                ...formData,
-                image: finalImageUrl
-            };
+            const dataToSubmit = isEditMode
+                ? {
+                    ...(title ? { title } : {}),
+                    ...(content ? { content } : {}),
+                    ...(formData.categoryId ? { categoryId: formData.categoryId } : {}),
+                    image: finalImageUrl
+                }
+                : { ...formData, title, content, image: finalImageUrl };
 
             if (isEditMode) {
                 await apiService.adminUpdateBlog(selectedBlogId, dataToSubmit);
@@ -255,8 +272,8 @@ function AdminBlogs() {
             } else {
                 setCurrentPage(0);
             }
-        } catch {
-            toast.error("Lỗi trong quá trình xử lý lưu bài viết.");
+        } catch (error) {
+            toast.error(getApiErrorMessage(error, "Lỗi trong quá trình xử lý lưu bài viết."));
         }
     };
 
@@ -450,7 +467,7 @@ function AdminBlogs() {
                             <div className="mb-3">
                                 <label className="form-label small fw-bold">Tiêu đề bài viết</label>
                                 <input
-                                    type="text" required className="form-control"
+                                    type="text" required={!isEditMode} maxLength={255} className="form-control"
                                     value={formData.title}
                                     onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                                 />
@@ -460,7 +477,7 @@ function AdminBlogs() {
                                 <div className="col-md-5 mb-3">
                                     <label className="form-label small fw-bold">Danh mục bài viết</label>
                                     <select
-                                        className="form-select text-dark" required
+                                        className="form-select text-dark" required={!isEditMode}
                                         value={formData.categoryId}
                                         onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
                                     >
@@ -521,7 +538,7 @@ function AdminBlogs() {
                             <div className="mb-4">
                                 <label className="form-label small fw-bold">Nội dung chi tiết bài viết</label>
                                 <textarea
-                                    required className="form-control" rows="6"
+                                    required={!isEditMode} className="form-control" rows="6"
                                     value={formData.content}
                                     onChange={(e) => setFormData({ ...formData, content: e.target.value })}
                                 />

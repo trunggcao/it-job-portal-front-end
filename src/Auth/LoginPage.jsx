@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import apiService from '../service/apiService';
+import { getApiErrorMessage } from '../utils/apiError';
 
 function LoginPage() {
     const navigate = useNavigate();
@@ -27,11 +28,19 @@ function LoginPage() {
     const handleLoginSubmit = async (e) => {
         e.preventDefault();
         setError(null);
+        if (!formData.email.trim()) {
+            setError("Vui lòng nhập địa chỉ email hợp lệ.");
+            return;
+        }
+        if (!formData.password.trim()) {
+            setError("Vui lòng nhập mật khẩu.");
+            return;
+        }
         setLoading(true);
 
         try {
             // Gọi API đăng nhập từ apiService
-            const response = await apiService.login(formData);
+            const response = await apiService.login({ ...formData, email: formData.email.trim() });
 
             // Backend trả về Map.of("token", token, "user", UserDTO)
             // Tùy thuộc vào cấu trúc bọc dữ liệu của axiosClient (thường là response hoặc response.data)
@@ -63,7 +72,7 @@ function LoginPage() {
             console.error("Lỗi đăng nhập:", err);
             // Hiển thị thông báo lỗi từ khối catch của backend ("Invalid email or password")
             if (err.response && err.response.data) {
-                setError(err.response.data.message || "Email hoặc mật khẩu không chính xác.");
+                setError(getApiErrorMessage(err, "Email hoặc mật khẩu không chính xác."));
             } else {
                 setError("Đăng nhập thất bại. Vui lòng kiểm tra lại kết nối mạng.");
             }

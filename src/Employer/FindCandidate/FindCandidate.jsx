@@ -246,6 +246,8 @@ function FindCandidate() {
                                     className="form-control"
                                     name="minYearsOfExperience"
                                     min="0"
+                                    max="60"
+                                    step="1"
                                     placeholder="Ví dụ: 1, 2, 3 năm..."
                                     value={searchFilters.minYearsOfExperience}
                                     onChange={handleInputChange}

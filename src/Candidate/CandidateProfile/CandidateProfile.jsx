@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import apiService from '../../service/apiService';
 import { useAuth } from '../../Auth/AuthContext';
 import { toast } from 'react-toastify';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 export default function CandidateProfile() {
     // --- 1. LẤY THÔNG TIN USER TỪ AUTH CONTEXT ---
@@ -120,10 +121,24 @@ export default function CandidateProfile() {
             return;
         }
 
+        const yearsOfExperience = Number(profileForm.yearsOfExperience);
+        if (!profileForm.title.trim() || profileForm.title.length > 150) {
+            toast.error('Vị trí công việc không được để trống và tối đa 150 ký tự.');
+            return;
+        }
+        if (!Number.isInteger(yearsOfExperience) || yearsOfExperience < 0 || yearsOfExperience > 60) {
+            toast.error('Số năm kinh nghiệm phải là số nguyên từ 0 đến 60.');
+            return;
+        }
+        if (profileForm.skillIds.length === 0) {
+            toast.error('Vui lòng chọn ít nhất một kỹ năng.');
+            return;
+        }
+
         const skillsDTO = profileForm.skillIds.map(id => ({ id }));
         const profileDTO = {
-            title: profileForm.title,
-            yearsOfExperience: parseInt(profileForm.yearsOfExperience) || 0,
+            title: profileForm.title.trim(),
+            yearsOfExperience,
             isOpenToWork: profileForm.isOpenToWork,
             skills: skillsDTO
         };
@@ -137,7 +152,7 @@ export default function CandidateProfile() {
             }
         } catch (error) {
             console.error("Lỗi khi lưu hồ sơ:", error);
-            toast.error('Lưu hồ sơ thất bại. Vui lòng kiểm tra lại dữ liệu!');
+            toast.error(getApiErrorMessage(error, 'Lưu hồ sơ thất bại. Vui lòng kiểm tra lại dữ liệu!'));
         }
     };
 
@@ -167,25 +182,36 @@ export default function CandidateProfile() {
             return;
         }
 
-        // Kiểm tra logic ngày tháng cơ bản trước khi gửi lên API
-        if (projectForm.startDate && projectForm.endDate && projectForm.startDate > projectForm.endDate) {
-            toast.error('Ngày bắt đầu không thể lớn hơn ngày kết thúc!');
+        if (!projectForm.projectName.trim() || projectForm.projectName.length > 200 ||
+            !projectForm.startDate || !projectForm.description.trim()) {
+            toast.error('Vui lòng nhập tên dự án, ngày bắt đầu và mô tả hợp lệ.');
+            return;
+        }
+        if (projectForm.endDate && projectForm.endDate < projectForm.startDate) {
+            toast.error('Ngày kết thúc không thể trước ngày bắt đầu!');
             return;
         }
 
+        const projectDTO = {
+            ...projectForm,
+            projectName: projectForm.projectName.trim(),
+            description: projectForm.description.trim(),
+            endDate: projectForm.endDate || null
+        };
+
         try {
             if (isEditProjectMode) {
-                await apiService.updateCandidateProject(selectedProjectId, projectForm);
+                await apiService.updateCandidateProject(selectedProjectId, projectDTO);
                 toast.success('Cập nhật dự án thành công!');
             } else {
-                await apiService.createCandidateProject(user.id, projectForm);
+                await apiService.createCandidateProject(user.id, projectDTO);
                 toast.success('Thêm dự án mới thành công!');
             }
             setShowProjectModal(false);
             fetchProfileData();
         } catch (error) {
             console.error("Lỗi khi lưu dự án:", error);
-            toast.error('Thao tác dự án thất bại. Vui lòng thử lại!');
+            toast.error(getApiErrorMessage(error, 'Thao tác dự án thất bại. Vui lòng thử lại!'));
         }
     };
 
@@ -244,12 +270,12 @@ export default function CandidateProfile() {
                         <form onSubmit={handleSaveProfile}>
                             <div className="mb-3">
                                 <label className="form-label fw-semibold">Vị trí công việc (Title)</label>
-                                <input type="text" className="form-control" value={profileForm.title} onChange={e => setProfileForm({ ...profileForm, title: e.target.value })} placeholder="Ví dụ: Senior Java Backend Developer" required />
+                                <input type="text" className="form-control" maxLength={150} value={profileForm.title} onChange={e => setProfileForm({ ...profileForm, title: e.target.value })} placeholder="Ví dụ: Senior Java Backend Developer" required />
                             </div>
                             <div className="row mb-3">
                                 <div className="col-md-6">
                                     <label className="form-label fw-semibold">Số năm kinh nghiệm</label>
-                                    <input type="number" className="form-control" min="0" value={profileForm.yearsOfExperience} onChange={e => setProfileForm({ ...profileForm, yearsOfExperience: e.target.value })} required />
+                                    <input type="number" className="form-control" min="0" max="60" step="1" value={profileForm.yearsOfExperience} onChange={e => setProfileForm({ ...profileForm, yearsOfExperience: e.target.value })} required />
                                 </div>
                                 <div className="col-md-6 d-flex align-items-end">
                                     <div className="p-3 bg-light rounded border w-100 d-flex align-items-center justify-content-between">
@@ -448,7 +474,7 @@ export default function CandidateProfile() {
                                 <div className="modal-body p-4">
                                     <div className="mb-3">
                                         <label className="form-label fw-semibold">Tên dự án</label>
-                                        <input type="text" className="form-control" value={projectForm.projectName} onChange={e => setProjectForm({ ...projectForm, projectName: e.target.value })} placeholder="Nhập tên dự án" required />
+                                        <input type="text" className="form-control" maxLength={200} value={projectForm.projectName} onChange={e => setProjectForm({ ...projectForm, projectName: e.target.value })} placeholder="Nhập tên dự án" required />
                                     </div>
                                     <div className="row mb-3">
                                         <div className="col-md-6">
@@ -456,8 +482,8 @@ export default function CandidateProfile() {
                                             <input type="date" className="form-control" value={projectForm.startDate} onChange={e => setProjectForm({ ...projectForm, startDate: e.target.value })} required />
                                         </div>
                                         <div className="col-md-6">
-                                            <label className="form-label fw-semibold">Ngày kết thúc</label>
-                                            <input type="date" className="form-control" value={projectForm.endDate} onChange={e => setProjectForm({ ...projectForm, endDate: e.target.value })} required />
+                                            <label className="form-label fw-semibold">Ngày kết thúc (không bắt buộc)</label>
+                                            <input type="date" className="form-control" min={projectForm.startDate || undefined} value={projectForm.endDate} onChange={e => setProjectForm({ ...projectForm, endDate: e.target.value })} />
                                         </div>
                                     </div>
                                     <div className="mb-3">

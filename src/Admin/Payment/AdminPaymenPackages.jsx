@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import apiService from '../../service/apiService';
 import './AdminPayment.css';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 const initialForm = {
     name: '',
@@ -110,9 +111,10 @@ function AdminPaymenPackages() {
             isActive: formData.isActive
         };
 
-        if (!packageDTO.name || !Number.isInteger(packageDTO.points) || packageDTO.points <= 0 ||
+        if (!packageDTO.name || packageDTO.name.length > 100 ||
+            !Number.isInteger(packageDTO.points) || packageDTO.points < 1 ||
             !Number.isFinite(packageDTO.price) || packageDTO.price <= 0) {
-            toast.error('Vui lòng nhập tên, số điểm và giá hợp lệ.');
+            toast.error('Tên gói tối đa 100 ký tự; số điểm phải từ 1 và giá phải lớn hơn 0.');
             return;
         }
 
@@ -131,7 +133,7 @@ function AdminPaymenPackages() {
             toast.success('Tạo gói thanh toán thành công.');
         } catch (requestError) {
             console.error('Lỗi tạo gói thanh toán:', requestError);
-            toast.error(requestError.response?.data?.message || 'Không thể tạo gói thanh toán.');
+            toast.error(getApiErrorMessage(requestError, 'Không thể tạo gói thanh toán.'));
         } finally {
             setSaving(false);
         }
@@ -257,8 +259,8 @@ function AdminPaymenPackages() {
                                     className="form-control"
                                     id="package-price"
                                     type="number"
-                                    min="1"
-                                    step="0.01"
+                                    min="0"
+                                    step="any"
                                     value={formData.price}
                                     onChange={(event) => setFormData({ ...formData, price: event.target.value })}
                                     required
