@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import apiService from '../../service/apiService'; // Đảm bảo đúng đường dẫn đến file service của bạn
+import { useState, useEffect } from 'react';
+import apiService from '../../service/apiService';
 import { toast } from 'react-toastify';
 
 function AdminJobs() {
@@ -7,44 +7,71 @@ function AdminJobs() {
     const [jobsList, setJobsList] = useState([]);
     const [loading, setLoading] = useState(true);
     const [searchKeyword, setSearchKeyword] = useState('');
+    const [searchQuery, setSearchQuery] = useState('');
+    const [currentPage, setCurrentPage] = useState(0);
+    const [totalPages, setTotalPages] = useState(0);
+    const [totalElements, setTotalElements] = useState(0);
+    const pageSize = 10;
 
     // === Các State Quản Lý Modal Xem Chi Tiết ===
     const [showDetailModal, setShowDetailModal] = useState(false);
     const [selectedJob, setSelectedJob] = useState(null);
 
-    // === Hàm gọi API lấy danh sách Tin tuyển dụng ===
-    const fetchJobs = async (keyword = "") => {
-        try {
-            setLoading(true);
-
-            // Cấu hình các tham số lọc (params) theo getAllJobs
-            const params = {};
-            if (keyword.trim()) {
-                params.search = keyword.trim();
-            }
-
-            // Gọi API thông qua apiService
-            const response = await apiService.getAllJobs(params);
-
-            // Xử lý nạp dữ liệu dựa trên cấu trúc trả về của axiosClient
-            setJobsList(response.data || response);
-        } catch (error) {
-            console.error("Lỗi hệ thống khi gọi API lấy danh sách Jobs:", error);
-            const errorMsg = error.response?.data?.message || "Không thể kết nối đến máy chủ để tải danh sách tin tuyển dụng!";
-            toast.error(errorMsg);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    // Tự động gọi API khi tải trang lần đầu
+    // === Lấy danh sách tin tuyển dụng theo từ khóa và trang hiện tại ===
     useEffect(() => {
+        let isCurrentRequest = true;
+
+        const fetchJobs = async () => {
+            try {
+                setLoading(true);
+
+                const params = { page: currentPage, size: pageSize };
+                if (searchQuery) {
+                    params.search = searchQuery;
+                }
+
+                const response = await apiService.getAllJobs(params);
+                const responseData = response.data;
+                const jobs = Array.isArray(responseData) ? responseData : responseData?.content || [];
+
+                if (isCurrentRequest) {
+                    setJobsList(jobs);
+                    setTotalPages(Array.isArray(responseData)
+                        ? (jobs.length > 0 ? 1 : 0)
+                        : responseData?.totalPages ?? (jobs.length > 0 ? 1 : 0));
+                    setTotalElements(Array.isArray(responseData)
+                        ? jobs.length
+                        : responseData?.totalElements ?? jobs.length);
+                }
+            } catch (error) {
+                if (isCurrentRequest) {
+                    console.error("Lỗi hệ thống khi gọi API lấy danh sách Jobs:", error);
+                    const errorMsg = error.response?.data?.message || "Không thể kết nối đến máy chủ để tải danh sách tin tuyển dụng!";
+                    toast.error(errorMsg);
+                }
+            } finally {
+                if (isCurrentRequest) {
+                    setLoading(false);
+                }
+            }
+        };
+
         fetchJobs();
-    }, []);
+        return () => {
+            isCurrentRequest = false;
+        };
+    }, [currentPage, pageSize, searchQuery]);
 
     const handleSearchSubmit = (e) => {
         e.preventDefault();
-        fetchJobs(searchKeyword);
+        setCurrentPage(0);
+        setSearchQuery(searchKeyword.trim());
+    };
+
+    const getVisiblePages = () => {
+        const startPage = Math.max(0, Math.min(currentPage - 2, totalPages - 5));
+        const endPage = Math.min(totalPages, startPage + 5);
+        return Array.from({ length: endPage - startPage }, (_, index) => startPage + index);
     };
 
     // Hàm mở Modal và nạp dữ liệu bản ghi được chọn
@@ -173,6 +200,53 @@ function AdminJobs() {
                         </tbody>
                     </table>
                 </div>
+
+                {!loading && totalPages > 1 && (
+                    <div className="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 mt-3">
+                        <span className="text-secondary small">
+                            Tổng cộng {totalElements} tin tuyển dụng
+                        </span>
+                        <nav aria-label="Phân trang danh sách tin tuyển dụng">
+                            <ul className="pagination justify-content-center mb-0 shadow-sm">
+                                <li className={`page-item ${currentPage === 0 ? 'disabled' : ''}`}>
+                                    <button
+                                        type="button"
+                                        className="page-link"
+                                        aria-label="Trang trước"
+                                        disabled={loading || currentPage === 0}
+                                        onClick={() => setCurrentPage((page) => page - 1)}
+                                    >
+                                        <i className="bi bi-chevron-left"></i>
+                                    </button>
+                                </li>
+                                {getVisiblePages().map((page) => (
+                                    <li className={`page-item ${currentPage === page ? 'active' : ''}`} key={page}>
+                                        <button
+                                            type="button"
+                                            className="page-link"
+                                            aria-current={currentPage === page ? 'page' : undefined}
+                                            disabled={loading}
+                                            onClick={() => setCurrentPage(page)}
+                                        >
+                                            {page + 1}
+                                        </button>
+                                    </li>
+                                ))}
+                                <li className={`page-item ${currentPage >= totalPages - 1 ? 'disabled' : ''}`}>
+                                    <button
+                                        type="button"
+                                        className="page-link"
+                                        aria-label="Trang sau"
+                                        disabled={loading || currentPage >= totalPages - 1}
+                                        onClick={() => setCurrentPage((page) => page + 1)}
+                                    >
+                                        <i className="bi bi-chevron-right"></i>
+                                    </button>
+                                </li>
+                            </ul>
+                        </nav>
+                    </div>
+                )}
             </div>
 
             {/* === BOOTSTRAP MODAL XEM CHI TIẾT TIN TUYỂN DỤNG === */}

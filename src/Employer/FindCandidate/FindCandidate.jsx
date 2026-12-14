@@ -5,7 +5,7 @@ import { useAuth } from '../../Auth/AuthContext';
 
 function FindCandidate() {
     // Lấy thông tin user đăng nhập và trạng thái chờ xác thực từ Context
-    const { user, loading: authLoading } = useAuth();
+    const { user, setUser, loading: authLoading } = useAuth();
 
     // === State danh sách dữ liệu kỹ năng từ API đổ vào bộ lọc ===
     const [availableSkills, setAvailableSkills] = useState([]);
@@ -23,6 +23,7 @@ function FindCandidate() {
 
     // === State quản lý trạng thái loading riêng cho từng nút mở khóa (lưu theo profileId) ===
     const [unlockingIds, setUnlockingIds] = useState({});
+    const [pendingUnlock, setPendingUnlock] = useState(null);
 
     // --- 1. Gọi API lấy danh sách kỹ năng hệ thống để render ra các ô checkbox ---
     const fetchSystemSkills = async () => {
@@ -63,30 +64,47 @@ function FindCandidate() {
         }
     };
 
-    const handleUnlockProfile = async (profileId, candidateName) => {
+    const handleUnlockProfile = (profileId, candidateName) => {
         if (!user || !user.id) {
             toast.error("Phiên đăng nhập không hợp lệ!");
             return;
         }
 
-        const displayName = candidateName ? `"${candidateName}"` : "ứng viên này";
-        if (!window.confirm(`Bạn có chắc chắn muốn mở khóa thông tin liên hệ của ${displayName} không?`)) {
-            return;
-        }
+        setPendingUnlock({ profileId, candidateName });
+    };
 
+    const confirmUnlockProfile = async () => {
+        if (!pendingUnlock) return;
+
+        const { profileId } = pendingUnlock;
+        setPendingUnlock(null);
         try {
             // Đặt trạng thái loading riêng cho profileId này
             setUnlockingIds(prev => ({ ...prev, [profileId]: true }));
 
             const response = await apiService.unlockCandidateProfile(profileId, user.id);
+            const result = response.data || response;
 
-            toast.success(response.data || "Mở khóa thông tin ứng viên thành công!");
+            if (result.remainingPoints !== undefined) {
+                const updatedUser = { ...user, points: result.remainingPoints };
+                setUser(updatedUser);
+                localStorage.setItem('user', JSON.stringify(updatedUser));
+            }
+
+            toast.success(
+                typeof result === 'string'
+                    ? result
+                    : `${result.message || "Mở khóa thông tin ứng viên thành công!"} Đã trừ ${result.deductedPoints ?? 15} điểm; còn ${result.remainingPoints ?? user.points} điểm.`
+            );
 
             // Tải lại danh sách ứng viên để cập nhật UI mới nhất (bỏ mờ thông tin liên hệ)
             await fetchCandidates();
         } catch (error) {
             console.error("Lỗi khi mở khóa hồ sơ:", error);
-            const errorMsg = error.response?.data || "Mở khóa thất bại, vui lòng thử lại!";
+            const responseData = error.response?.data;
+            const errorMsg = typeof responseData === 'string'
+                ? responseData
+                : responseData?.message || "Mở khóa thất bại, vui lòng thử lại!";
             toast.error(errorMsg);
         } finally {
             // Tắt trạng thái loading cho profileId này
@@ -100,7 +118,7 @@ function FindCandidate() {
         if (!authLoading && user?.id) {
             fetchCandidates();
         }
-    }, [user, authLoading]);
+    }, [user?.id, authLoading]);
 
     // --- Xử lý thay đổi dữ liệu các ô nhập Text / Number ---
     const handleInputChange = (e) => {
@@ -228,6 +246,8 @@ function FindCandidate() {
                                     className="form-control"
                                     name="minYearsOfExperience"
                                     min="0"
+                                    max="60"
+                                    step="1"
                                     placeholder="Ví dụ: 1, 2, 3 năm..."
                                     value={searchFilters.minYearsOfExperience}
                                     onChange={handleInputChange}
@@ -369,7 +389,7 @@ function FindCandidate() {
                                                 </>
                                             ) : (
                                                 <>
-                                                    <i className="bi bi-lock-fill me-1"></i> Mở khóa thông tin
+                                                    <i className="bi bi-lock-fill me-1"></i> Mở khóa (15 điểm)
                                                 </>
                                             )}
                                         </button>
@@ -378,6 +398,52 @@ function FindCandidate() {
                             </div>
                         </div>
                     ))}
+                </div>
+            )}
+            {pendingUnlock && (
+                <div
+                    className="modal fade show d-block"
+                    tabIndex="-1"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="unlockConfirmationTitle"
+                    style={{ backgroundColor: 'rgba(0, 0, 0, 0.5)' }}
+                >
+                    <div className="modal-dialog modal-dialog-centered">
+                        <div className="modal-content border-0 shadow-lg">
+                            <div className="modal-header border-bottom-0 pb-0">
+                                <h5 className="modal-title fw-bold text-dark" id="unlockConfirmationTitle">
+                                    Xác nhận mở khóa
+                                </h5>
+                                <button
+                                    type="button"
+                                    className="btn-close"
+                                    aria-label="Đóng"
+                                    onClick={() => setPendingUnlock(null)}
+                                />
+                            </div>
+                            <div className="modal-body py-4">
+                                Mở khóa thông tin liên hệ của{' '}
+                                <strong>{pendingUnlock.candidateName || 'ứng viên này'}</strong> sẽ tốn 15 điểm.
+                            </div>
+                            <div className="modal-footer border-top-0 pt-0">
+                                <button
+                                    type="button"
+                                    className="btn btn-outline-secondary px-4"
+                                    onClick={() => setPendingUnlock(null)}
+                                >
+                                    Không
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-primary px-4"
+                                    onClick={confirmUnlockProfile}
+                                >
+                                    Có
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             )}
         </div>

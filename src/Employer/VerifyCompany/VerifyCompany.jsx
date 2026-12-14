@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
-// 1. Import cả cấu trúc hiển thị toast và CSS trực tiếp vào đây
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
@@ -81,7 +80,7 @@ function VerifyCompany() {
         }
 
         if (!companyId) {
-            toast.warning("⚠️ Không tìm thấy thông tin công ty liên kết với tài khoản này!");
+            toast.warning("Không tìm thấy thông tin công ty liên kết với tài khoản này!");
             return;
         }
 
@@ -100,7 +99,7 @@ function VerifyCompany() {
             await apiService.createVerificationRequest(verificationDTO);
 
             // Hiển thị thông báo thành công
-            toast.success("🎉 Gửi hồ sơ xác minh thành công! Vui lòng chờ phê duyệt.", {
+            toast.success("Gửi hồ sơ xác minh thành công! Vui lòng chờ phê duyệt.", {
                 autoClose: 3000
             });
 
@@ -114,7 +113,7 @@ function VerifyCompany() {
             const errorMsg = error.response?.data?.message || error.message || "Có lỗi xảy ra trong quá trình kết nối dữ liệu!";
 
             // Hiển thị thông báo thất bại
-            toast.error("❌ Thất bại: " + errorMsg, {
+            toast.error("Thất bại: " + errorMsg, {
                 autoClose: 4000
             });
         } finally {

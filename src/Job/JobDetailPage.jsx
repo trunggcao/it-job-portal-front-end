@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import apiService from '../service/apiService';
 import "./job.css"
@@ -13,10 +13,43 @@ function JobDetailPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
-    const [cvUrl, setCvUrl] = useState('');
+    const [resumeFile, setResumeFile] = useState(null);
+    const [isDraggingResume, setIsDraggingResume] = useState(false);
+    const resumeInputRef = useRef(null);
     const [applyLoading, setApplyLoading] = useState(false);
     const [applyError, setApplyError] = useState(null);
     const [applySuccess, setApplySuccess] = useState(false);
+
+    const handleResumeFile = (file) => {
+        setApplyError(null);
+        if (!file) return;
+
+        const isPdfExtension = file.name.toLowerCase().endsWith('.pdf');
+        const isPdfType = !file.type || file.type.toLowerCase() === 'application/pdf';
+        if (file.size === 0) {
+            setResumeFile(null);
+            if (resumeInputRef.current) resumeInputRef.current.value = '';
+            setApplyError('Tệp hồ sơ không được để trống.');
+            return;
+        }
+
+        if (!isPdfExtension || !isPdfType) {
+            setResumeFile(null);
+            if (resumeInputRef.current) resumeInputRef.current.value = '';
+            setApplyError('Vui lòng chọn tệp hồ sơ định dạng PDF.');
+            return;
+        }
+
+        setResumeFile(file);
+    };
+
+    const handleResumeDrop = (e) => {
+        e.preventDefault();
+        setIsDraggingResume(false);
+        if (!applyLoading && !applySuccess) {
+            handleResumeFile(e.dataTransfer.files[0]);
+        }
+    };
 
     // 3. GỌI API LẤY CHI TIẾT CÔNG VIỆC THEO ID
     useEffect(() => {
@@ -60,19 +93,22 @@ function JobDetailPage() {
             return;
         }
 
+        if (!resumeFile) {
+            setApplyError('Vui lòng tải lên tệp hồ sơ PDF trước khi nộp.');
+            return;
+        }
+
         try {
             setApplyLoading(true);
 
-            // Đóng gói ResumeDTO gửi lên Endpoint của CandidateResumeController
-            const resumeDTO = {
-                url: cvUrl
-            };
+            const formData = new FormData();
+            formData.append('file', resumeFile);
 
-            // Gọi hàm applyJob từ apiService (truyền ID công việc hiện tại và DTO)
-            await apiService.applyJob(id, resumeDTO);
+            await apiService.applyJob(id, formData);
 
             setApplySuccess(true);
-            setCvUrl(''); // Làm sạch ô nhập link CV sau khi thành công
+            setResumeFile(null);
+            if (resumeInputRef.current) resumeInputRef.current.value = '';
 
         } catch (err) {
             console.error("Lỗi ứng tuyển:", err);
@@ -212,7 +248,7 @@ function JobDetailPage() {
                                     <div className="fs-4 text-primary me-3"><i className="bi bi-hourglass-split"></i></div>
                                     <div>
                                         <span className="text-muted small d-block">Hạn nộp hồ sơ</span>
-                                        <span className="fw-medium text-dark">{`Từ ${job.startDate} đến ${job.endDate}` || "Xem chi tiết"}</span>
+                                        <span className="fw-medium text-dark">                                        {job.startDate && job.endDate ? `Từ ${job.startDate} đến ${job.endDate}` : "Xem chi tiết"}</span>
                                     </div>
                                 </div>
                             </div>
@@ -265,21 +301,65 @@ function JobDetailPage() {
                                 )}
 
                                 <div className="mb-3">
-                                    <label className="form-label small fw-medium text-secondary">Đường dẫn tệp hồ sơ CV (Google Drive / Dropbox)</label>
-                                    <div className="input-group">
-                                        <span className="input-group-text bg-white text-secondary"><i className="bi bi-link-45deg"></i></span>
-                                        <input
-                                            type="url"
-                                            className="form-control text-dark"
-                                            placeholder="https://drive.google.com/file/d/..."
-                                            required
-                                            disabled={applySuccess || applyLoading}
-                                            value={cvUrl}
-                                            onChange={(e) => setCvUrl(e.target.value)}
-                                        />
+                                    <label className="form-label small fw-medium text-secondary">Tệp hồ sơ CV (PDF)</label>
+                                    <input
+                                        ref={resumeInputRef}
+                                        type="file"
+                                        accept=".pdf,application/pdf"
+                                        className="d-none"
+                                        onChange={(e) => handleResumeFile(e.target.files[0])}
+                                        disabled={applySuccess || applyLoading}
+                                    />
+                                    <div
+                                        role="button"
+                                        tabIndex={0}
+                                        className={`border border-2 border-dashed rounded-3 p-4 text-center ${isDraggingResume ? 'border-primary bg-primary-subtle' : 'border-secondary-subtle bg-light'} ${applyLoading || applySuccess ? 'opacity-50' : ''}`}
+                                        onClick={() => {
+                                            if (!applyLoading && !applySuccess) resumeInputRef.current?.click();
+                                        }}
+                                        onKeyDown={(e) => {
+                                            if ((e.key === 'Enter' || e.key === ' ') && !applyLoading && !applySuccess) {
+                                                e.preventDefault();
+                                                resumeInputRef.current?.click();
+                                            }
+                                        }}
+                                        onDragOver={(e) => {
+                                            e.preventDefault();
+                                            if (!applyLoading && !applySuccess) setIsDraggingResume(true);
+                                        }}
+                                        onDragLeave={() => setIsDraggingResume(false)}
+                                        onDrop={handleResumeDrop}
+                                        aria-label="Kéo thả hoặc chọn tệp hồ sơ PDF"
+                                        aria-disabled={applyLoading || applySuccess}
+                                    >
+                                        <i className={`bi bi-file-earmark-pdf fs-2 ${resumeFile ? 'text-danger' : 'text-primary'}`}></i>
+                                        <p className="fw-medium text-dark mb-1">
+                                            {isDraggingResume ? 'Thả tệp PDF vào đây' : 'Kéo thả tệp PDF vào đây'}
+                                        </p>
+                                        <span className="small text-muted">hoặc nhấn để chọn tệp từ thiết bị</span>
                                     </div>
+                                    {resumeFile && (
+                                        <div className="d-flex align-items-center justify-content-between mt-2 p-2 rounded bg-light">
+                                            <span className="small text-dark text-truncate">
+                                                <i className="bi bi-file-earmark-pdf-fill text-danger me-2"></i>
+                                                {resumeFile.name}
+                                            </span>
+                                            <button
+                                                type="button"
+                                                className="btn btn-sm btn-outline-secondary ms-2"
+                                                onClick={() => {
+                                                    setResumeFile(null);
+                                                    if (resumeInputRef.current) resumeInputRef.current.value = '';
+                                                }}
+                                                disabled={applySuccess || applyLoading}
+                                                aria-label="Xóa tệp hồ sơ đã chọn"
+                                            >
+                                                <i className="bi bi-x-lg"></i>
+                                            </button>
+                                        </div>
+                                    )}
                                     <div className="form-text small text-muted mt-2">
-                                        Lưu ý: Bạn cần cấp quyền chia sẻ ở trạng thái công khai để Nhà tuyển dụng có thể mở và đọc được nội dung CV của bạn.
+                                        Chỉ hỗ trợ tệp PDF.
                                     </div>
                                 </div>
                             </div>

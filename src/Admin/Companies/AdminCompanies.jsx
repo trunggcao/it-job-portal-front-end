@@ -1,40 +1,56 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import apiService from '../../service/apiService';
 import { toast } from 'react-toastify';
+import Pagination from '../../components/Pagination';
+import { getPageData } from '../../utils/pagination';
+
+const pageSize = 10;
 
 function AdminCompanies() {
     // === Các State Quản Lý Dữ Liệu ===
     const [companiesList, setCompaniesList] = useState([]);
     const [loading, setLoading] = useState(true);
     const [searchKeyword, setSearchKeyword] = useState('');
-
-    // === Hàm gọi API lấy danh sách Công ty ===
-    const fetchCompanies = async (keyword = "") => {
-        try {
-            setLoading(true);
-            // Gọi hàm getAllCompanies từ apiService bạn cung cấp
-            const response = await apiService.getAllCompanies(keyword);
-
-            setCompaniesList(response.data || response);
-        } catch (error) {
-            console.error("Lỗi hệ thống khi gọi API lấy danh sách công ty:", error);
-            // Bắn thông báo lỗi lên màn hình thông qua react-toastify
-            const errorMsg = error.response?.data?.message || "Không thể tải danh sách doanh nghiệp từ máy chủ!";
-            toast.error(errorMsg);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    // Tự động nạp dữ liệu khi giao diện được load lần đầu
+    const [searchQuery, setSearchQuery] = useState('');
+    const [currentPage, setCurrentPage] = useState(0);
+    const [totalPages, setTotalPages] = useState(0);
+    const [totalElements, setTotalElements] = useState(0);
     useEffect(() => {
+        let isCurrentRequest = true;
+        const fetchCompanies = async () => {
+            try {
+                setLoading(true);
+                const response = await apiService.getAllCompanies({
+                    ...(searchQuery ? { keyword: searchQuery } : {}),
+                    page: currentPage,
+                    size: pageSize
+                });
+                const pageData = getPageData(response);
+                if (isCurrentRequest) {
+                    setCompaniesList(pageData.content);
+                    setTotalPages(pageData.totalPages);
+                    setTotalElements(pageData.totalElements);
+                }
+            } catch (error) {
+                console.error("Lỗi hệ thống khi gọi API lấy danh sách công ty:", error);
+                const errorMsg = error.response?.data?.message || error.message || "Không thể tải danh sách doanh nghiệp từ máy chủ!";
+                if (isCurrentRequest) toast.error(errorMsg);
+            } finally {
+                if (isCurrentRequest) setLoading(false);
+            }
+        };
+
         fetchCompanies();
-    }, []);
+        return () => {
+            isCurrentRequest = false;
+        };
+    }, [currentPage, searchQuery]);
 
     // Xử lý tìm kiếm khi người dùng nhấn Enter hoặc bấm nút tìm kiếm
     const handleSearchSubmit = (e) => {
         e.preventDefault();
-        fetchCompanies(searchKeyword.trim());
+        setCurrentPage(0);
+        setSearchQuery(searchKeyword.trim());
     };
 
     return (
@@ -149,6 +165,15 @@ function AdminCompanies() {
                         </tbody>
                     </table>
                 </div>
+                <div className="d-flex justify-content-between align-items-center mt-3 small text-secondary">
+                    <span>Hiển thị {companiesList.length} / {totalElements} doanh nghiệp</span>
+                </div>
+                <Pagination
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    loading={loading}
+                    onPageChange={setCurrentPage}
+                />
             </div>
         </div>
     );

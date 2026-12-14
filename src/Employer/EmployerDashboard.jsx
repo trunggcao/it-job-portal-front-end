@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import apiService from '../service/apiService';
 
@@ -14,6 +14,8 @@ function EmployerDashboard() {
     const [selectedJob, setSelectedJob] = useState(null);
     const [currentResumes, setCurrentResumes] = useState([]);
     const [loadingResumes, setLoadingResumes] = useState(false);
+    const [downloadingResumeId, setDownloadingResumeId] = useState(null);
+    const [resumeDownloadError, setResumeDownloadError] = useState(null);
 
     useEffect(() => {
         const fetchDashboardData = async () => {
@@ -55,6 +57,7 @@ function EmployerDashboard() {
     const handleViewResumes = async (job) => {
         setSelectedJob(job);
         setCurrentResumes([]);
+        setResumeDownloadError(null);
         setLoadingResumes(true);
 
         try {
@@ -64,6 +67,61 @@ function EmployerDashboard() {
             console.error(`Lỗi khi lấy danh sách CV của job #${job.id}:`, err);
         } finally {
             setLoadingResumes(false);
+        }
+    };
+
+    const handleDownloadResume = async (resume) => {
+        setDownloadingResumeId(resume.id);
+        setResumeDownloadError(null);
+        const jobId = selectedJob?.id;
+
+        try {
+            const response = await apiService.downloadResume(resume.id);
+            setCurrentResumes((resumes) => resumes.map((item) => (
+                item.id === resume.id && item.status === 'PENDING'
+                    ? { ...item, status: 'REVIEWING' }
+                    : item
+            )));
+
+            const downloadUrl = window.URL.createObjectURL(response.data);
+            const link = document.createElement('a');
+            const contentDisposition = response.headers['content-disposition'];
+            const filename = contentDisposition?.match(/filename="?([^";]+)"?/i)?.[1]
+                || `cv_${resume.userFullName || resume.userName || 'ung_vien'}_${resume.id}.pdf`;
+
+            link.href = downloadUrl;
+            link.download = filename.replace(/[\\/:*?"<>|]/g, '_');
+            document.body.appendChild(link);
+            window.setTimeout(() => {
+                link.click();
+                link.remove();
+                window.setTimeout(() => window.URL.revokeObjectURL(downloadUrl), 1000);
+            }, 0);
+        } catch (err) {
+            console.error(`Lỗi khi tải CV #${resume.id}:`, err);
+            let statusChanged = false;
+
+            if (jobId) {
+                try {
+                    const latestResumesResponse = await apiService.getResumesByJobId(jobId);
+                    const latestResumes = latestResumesResponse.data || latestResumesResponse;
+                    setCurrentResumes(latestResumes);
+                    statusChanged = resume.status === 'PENDING'
+                        && latestResumes.some((item) => item.id === resume.id && item.status === 'REVIEWING');
+                } catch (refreshError) {
+                    console.error(`Lỗi khi đồng bộ lại trạng thái CV của job #${jobId}:`, refreshError);
+                }
+            }
+
+            if (!statusChanged) {
+                setResumeDownloadError(
+                    err.response?.status === 403
+                        ? 'Bạn không có quyền tải CV này.'
+                        : 'Không thể tải CV. Vui lòng thử lại.'
+                );
+            }
+        } finally {
+            setDownloadingResumeId(null);
         }
     };
 
@@ -91,7 +149,6 @@ function EmployerDashboard() {
 
             {/* BANNER THÔNG BÁO TRẠNG THÁI DOANH NGHIỆP */}
             {!isCompanyActive ? (
-                // 1. GIAO DIỆN KHI CHƯA XÁC THỰC (Giữ nguyên logic cũ của bạn)
                 <div className="alert alert-warning border-0 shadow-sm d-flex align-items-center justify-content-between p-3 mb-4 rounded-3" role="alert">
                     <div className="d-flex align-items-center text-dark">
                         <i className="bi bi-shield-exclamation text-warning fs-3 me-3"></i>
@@ -112,7 +169,6 @@ function EmployerDashboard() {
                     </Link>
                 </div>
             ) : (
-                // 2. GIAO DIỆN KHI ĐÃ XÁC THỰC THÀNH CÔNG (Chuyển đổi nút thành Xem lịch sử)
                 <div className="alert alert-success border-0 shadow-sm d-flex align-items-center justify-content-between p-3 mb-4 rounded-3" role="alert" style={{ backgroundColor: '#e8f5e9' }}>
                     <div className="d-flex align-items-center text-dark">
                         <i className="bi bi-patch-check-fill text-success fs-3 me-3"></i>
@@ -271,7 +327,7 @@ function EmployerDashboard() {
                 </div>
             </div>
 
-            {/* === POPUP MODAL XEM CV THỰC TẾ === */}
+            {/* === POPUP MODAL XEM CV === */}
             <div className="modal fade" id="resumeModal" tabIndex="-1" aria-labelledby="resumeModalLabel" aria-hidden="true">
                 <div className="modal-dialog modal-lg modal-dialog-centered">
                     <div className="modal-content border-0 shadow">
@@ -283,6 +339,11 @@ function EmployerDashboard() {
                         </div>
 
                         <div className="modal-body p-4 text-dark" style={{ minHeight: '200px' }}>
+                            {resumeDownloadError && (
+                                <div className="alert alert-danger small py-2" role="alert">
+                                    <i className="bi bi-exclamation-circle-fill me-2"></i>{resumeDownloadError}
+                                </div>
+                            )}
                             {loadingResumes ? (
                                 <div className="text-center py-5 text-secondary">
                                     <div className="spinner-border text-primary spinner-border-sm mb-2" role="status"></div>
@@ -314,20 +375,43 @@ function EmployerDashboard() {
                                                     <td>
                                                         <span className={`badge px-2 py-1 ${res.status === 'PENDING'
                                                             ? 'bg-warning-subtle text-warning'
-                                                            : 'bg-success-subtle text-success'
+                                                            : res.status === 'REVIEWING'
+                                                                ? 'bg-primary-subtle text-primary'
+                                                                : res.status === 'REJECTED'
+                                                                    ? 'bg-danger-subtle text-danger'
+                                                                    : 'bg-success-subtle text-success'
                                                             }`}>
-                                                            {res.status === 'PENDING' ? 'Chờ kiểm duyệt' : 'Đã tiếp nhận'}
+                                                            {res.status === 'PENDING'
+                                                                ? 'Chờ kiểm duyệt'
+                                                                : res.status === 'REVIEWING'
+                                                                    ? 'Đang xem xét'
+                                                                    : res.status === 'REJECTED'
+                                                                        ? 'Đã từ chối'
+                                                                        : res.status === 'APPROVED'
+                                                                            ? 'Đã duyệt'
+                                                                            : res.status === 'SUCCESS'
+                                                                                ? 'Đã tuyển dụng'
+                                                                                : 'Đã tiếp nhận'}
                                                         </span>
                                                     </td>
                                                     <td className="text-end">
-                                                        <a
-                                                            href={res.resumeUrl || res.url}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="btn btn-primary btn-xs font-weight-bold px-2 text-white text-decoration-none shadow-sm"
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleDownloadResume(res)}
+                                                            disabled={downloadingResumeId !== null}
+                                                            className="btn btn-primary btn-xs font-weight-bold px-2 text-white shadow-sm"
                                                         >
-                                                            <i className="bi bi-file-earmark-pdf-fill me-1"></i> Xem CV Online
-                                                        </a>
+                                                            {downloadingResumeId === res.id ? (
+                                                                <>
+                                                                    <span className="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                                                                    Đang tải...
+                                                                </>
+                                                            ) : (
+                                                                <>
+                                                                    <i className="bi bi-download me-1"></i> Tải CV
+                                                                </>
+                                                            )}
+                                                        </button>
                                                     </td>
                                                 </tr>
                                             ))}

@@ -1,42 +1,61 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import apiService from '../../service/apiService';
 import { toast } from 'react-toastify';
+import Pagination from '../../components/Pagination';
+import { getPageData } from '../../utils/pagination';
+
+const pageSize = 10;
 
 function AdminUsers() {
     // === Các State Quản Lý Dữ Liệu ===
     const [usersList, setUsersList] = useState([]);
     const [loading, setLoading] = useState(false);
     const [searchKeyword, setSearchKeyword] = useState('');
+    const [searchQuery, setSearchQuery] = useState('');
+    const [currentPage, setCurrentPage] = useState(0);
+    const [totalPages, setTotalPages] = useState(0);
+    const [totalElements, setTotalElements] = useState(0);
 
     // State lưu ID của user đang trong quá trình xử lý gọi API chuyển đổi trạng thái
     const [isChangingStatus, setIsChangingStatus] = useState(null);
 
     // === Hàm Tải & Tìm Kiếm Danh Sách Người Dùng ===
-    const fetchUsers = async (keyword = "") => {
-        try {
-            setLoading(true);
-            const response = await apiService.getAllUsers(keyword);
-
-            // Đảm bảo lấy đúng mảng dữ liệu tùy theo cấu trúc trả về của axiosClient
-            setUsersList(response.data || response);
-        } catch (error) {
-            console.error("Lỗi khi tải danh sách người dùng:", error);
-            const errorMsg = error.response?.data?.message || "Không thể kết nối dữ liệu người dùng!";
-            toast.error(errorMsg);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    // Tự động load danh sách người dùng khi mở trang lần đầu
     useEffect(() => {
+        let isCurrentRequest = true;
+        const fetchUsers = async () => {
+            try {
+                setLoading(true);
+                const response = await apiService.getAllUsers({
+                    ...(searchQuery ? { keyword: searchQuery } : {}),
+                    page: currentPage,
+                    size: pageSize
+                });
+                const pageData = getPageData(response);
+                if (isCurrentRequest) {
+                    setUsersList(pageData.content);
+                    setTotalPages(pageData.totalPages);
+                    setTotalElements(pageData.totalElements);
+                }
+            } catch (error) {
+                console.error("Lỗi khi tải danh sách người dùng:", error);
+                const errorMsg = error.response?.data?.message || error.message || "Không thể kết nối dữ liệu người dùng!";
+                if (isCurrentRequest) toast.error(errorMsg);
+            } finally {
+                if (isCurrentRequest) setLoading(false);
+            }
+        };
+
         fetchUsers();
-    }, []);
+        return () => {
+            isCurrentRequest = false;
+        };
+    }, [currentPage, searchQuery]);
 
     // Xử lý khi Submit form Tìm kiếm
     const handleSearchSubmit = (e) => {
         e.preventDefault();
-        fetchUsers(searchKeyword);
+        setCurrentPage(0);
+        setSearchQuery(searchKeyword.trim());
     };
 
     // === Hàm xử lý sự kiện Gạt Công Tắc Thay Đổi Trạng Thái ===
@@ -233,6 +252,15 @@ function AdminUsers() {
                         </tbody>
                     </table>
                 </div>
+                <div className="d-flex justify-content-between align-items-center mt-3 small text-secondary">
+                    <span>Hiển thị {usersList.length} / {totalElements} người dùng</span>
+                </div>
+                <Pagination
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    loading={loading}
+                    onPageChange={setCurrentPage}
+                />
             </div>
         </div>
     );

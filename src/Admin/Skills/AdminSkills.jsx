@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import apiService from '../../service/apiService';
 import { toast } from 'react-toastify';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 function AdminSkills() {
     // === Các State quản lý dữ liệu ===
@@ -61,8 +62,8 @@ function AdminSkills() {
         e.preventDefault();
 
         // Kiểm tra hợp lệ dữ liệu đầu vào
-        if (!newSkillName.trim()) {
-            toast.warn("Vui lòng nhập tên kỹ năng!");
+        if (!newSkillName.trim() || newSkillName.trim().length > 100) {
+            toast.warn("Tên kỹ năng không được để trống và tối đa 100 ký tự.");
             return;
         }
 
@@ -87,7 +88,7 @@ function AdminSkills() {
             fetchSkills();
         } catch (error) {
             console.error("Lỗi khi xử lý form kỹ năng:", error);
-            const errorMsg = error.response?.data?.message || "Thao tác thất bại, vui lòng thử lại!";
+            const errorMsg = getApiErrorMessage(error, "Thao tác thất bại, vui lòng thử lại!");
             toast.error(errorMsg);
         } finally {
             setSubmitting(false);
@@ -240,6 +241,7 @@ function AdminSkills() {
                                             <input
                                                 type="text"
                                                 className="form-control text-dark border-secondary-subtle"
+                                                maxLength={100}
                                                 placeholder="Ví dụ: C++, Python, AWS, React..."
                                                 value={newSkillName}
                                                 onChange={(e) => setNewSkillName(e.target.value)}

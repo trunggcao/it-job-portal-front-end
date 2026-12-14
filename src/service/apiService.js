@@ -6,6 +6,9 @@ const apiService = {
     getAllJobs: (params) => {
         return axiosClient.get('/jobs', { params });
     },
+    searchJobs: (params) => {
+        return axiosClient.get('/jobs/search', { params });
+    },
     getJobById: (jobId) => {
         return axiosClient.get(`/jobs/${jobId}`);
     },
@@ -26,8 +29,18 @@ const apiService = {
     createCompany: (companyDTO) => {
         return axiosClient.post('/companies', companyDTO);
     },
-    getAllCompanies: (searchKeyword = "") => {
-        return axiosClient.get(`/companies?search=${searchKeyword}`);
+    getAllCompanies: (params = {}) => {
+        const keyword = params.keyword?.trim();
+        const endpoint = keyword ? '/companies/search' : '/companies';
+        const requestParams = { ...params };
+        delete requestParams.keyword;
+
+        return axiosClient.get(endpoint, {
+            params: {
+                ...requestParams,
+                ...(keyword ? { keyword } : {})
+            }
+        });
     },
     getCompanyById: (id) => {
         return axiosClient.get(`/companies/${id}`);
@@ -39,8 +52,11 @@ const apiService = {
     login: (authDTO) => {
         return axiosClient.post('/login', authDTO);
     },
-    applyJob: (jobId, resumeDTO) => {
-        return axiosClient.post(`/candidate/resumes/apply/jobs/${jobId}`, resumeDTO);
+    applyJob: (jobId, resumeData) => {
+        const config = resumeData instanceof FormData
+            ? { headers: { 'Content-Type': 'multipart/form-data' } }
+            : undefined;
+        return axiosClient.post(`/candidate/resumes/apply/jobs/${jobId}`, resumeData, config);
     },
     getMyProfile: () => {
         return axiosClient.get('/me');
@@ -55,6 +71,11 @@ const apiService = {
     },
     getResumesByJobId: (jobId) => {
         return axiosClient.get(`/recruiter/resumes/jobs/${jobId}`);
+    },
+    downloadResume: (resumeId) => {
+        return axiosClient.get(`/recruiter/resumes/${resumeId}/download`, {
+            responseType: 'blob',
+        });
     },
 
     //skill API
@@ -95,12 +116,8 @@ const apiService = {
     },
 
     // ADMIN API
-    getAllUsers: (keyword = "") => {
-        return axiosClient.get('/admin/users', {
-            params: {
-                keyword: keyword
-            }
-        });
+    getAllUsers: (params = {}) => {
+        return axiosClient.get('/admin/users', { params });
     },
     getUserById: (id) => {
         return axiosClient.get(`/users/${id}`);
@@ -157,31 +174,68 @@ const apiService = {
     },
 
     // blog
-    getPublishedBlogs: () => {
-        return axiosClient.get('/blogs');
+    getPublishedBlogs: (params) => {
+        return axiosClient.get('/blogs', { params });
     },
     getBlogDetail: (id) => {
         return axiosClient.get(`/blogs/${id}`);
     },
-    getBlogsByCategory: (categoryId) => {
-        return axiosClient.get(`/blogs/category/${categoryId}`);
+    getBlogsByCategory: (categoryId, params) => {
+        return axiosClient.get(`/blogs/category/${categoryId}`, { params });
     },
-    searchBlogs: (keyword) => {
-        return axiosClient.get(`/blogs/search?keyword=${keyword}`);
+    searchBlogs: (keyword, params = {}) => {
+        return axiosClient.get('/blogs/search', { params: { ...params, keyword } });
     },
-    searchBlogsByCategory: (categoryId, keyword) => {
-        return axiosClient.get(`/blogs/category/${categoryId}/search?keyword=${keyword}`);
+    searchBlogsByCategory: (categoryId, keyword, params = {}) => {
+        return axiosClient.get(`/blogs/category/${categoryId}/search`, { params: { ...params, keyword } });
     },
 
     // admin blog
-    // Thêm vào apiService.js của bạn
-    adminGetAllBlogs: () => axiosClient.get('/blogs/admin'),
+    adminGetAllBlogs: (params) => axiosClient.get('/blogs/admin', { params }),
+    adminGetBlogsByCategory: (categoryId, params) => axiosClient.get(`/blogs/admin/category/${categoryId}`, { params }),
     adminGetBlogDetail: (id) => axiosClient.get(`/blogs/admin/${id}`),
     adminCreateBlog: (data) => axiosClient.post('/blogs/admin', data),
     adminUpdateBlog: (id, data) => axiosClient.put(`/blogs/admin/${id}`, data),
     adminDeleteBlog: (id) => axiosClient.delete(`/blogs/admin/${id}`),
     adminPublishBlog: (id, isPublished) => axiosClient.post(`/blogs/admin/${id}/publish?published=${isPublished}`),
-    getBlogCategories: () => axiosClient.get('/blogs/categories')
+    getBlogCategories: () => axiosClient.get('/blogs/categories'),
+
+    // payment API
+    createCheckoutSession: (stripeRequest) => {
+        return axiosClient.post('/checkout', stripeRequest);
+    },
+    getPackages: () => {
+        return axiosClient.get('/packages');
+    },
+
+    // ADMIN payment packages API
+    getAllPackages: () => {
+        return axiosClient.get('/admin/packages');
+    },
+    createPackage: (packageDTO) => {
+        return axiosClient.post('/admin/packages', packageDTO);
+    },
+    updatePackage: (id, isActive) => {
+        return axiosClient.patch(`/admin/packages/${id}`, { isActive });
+    },
+    // ADMIN payment transactions API
+    getAllTransactions: (params) => {
+        return axiosClient.get('/admin/transactions', { params });
+    },
+
+    // Notification API
+    getNotifications: () => {
+        return axiosClient.get('/notifications');
+    },
+    getUnreadNotificationCount: () => {
+        return axiosClient.get('/notifications/unread-count');
+    },
+    markNotificationAsRead: (id) => {
+        return axiosClient.patch(`/notifications/${id}/read`);
+    },
+    markAllNotificationsAsRead: () => {
+        return axiosClient.patch('/notifications/read-all');
+    }
 
 
 };

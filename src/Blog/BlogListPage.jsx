@@ -1,6 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import apiService from '../service/apiService';
-import { toast } from 'react-toastify';
+import Pagination from '../components/Pagination';
+import { getPageData } from '../utils/pagination';
+
+const pageSize = 10;
 
 function BlogListPage() {
     // 1. CÁC STATE QUẢN LÝ DỮ LIỆU
@@ -12,6 +15,9 @@ function BlogListPage() {
     const [selectedCategory, setSelectedCategory] = useState(null); // null = Tất cả bài viết
     const [searchKeyword, setSearchKeyword] = useState("");
     const [activeQuery, setActiveQuery] = useState(""); // Lưu từ khóa thực tế khi submit
+    const [currentPage, setCurrentPage] = useState(0);
+    const [totalPages, setTotalPages] = useState(0);
+    const [totalElements, setTotalElements] = useState(0);
 
     // CẬP NHẬT: Khớp danh sách categories từ backend của bạn (id: 1 là Công nghệ, v.v...)
     const categories = [
@@ -28,43 +34,54 @@ function BlogListPage() {
 
     // 2. EFFECT XỬ LÝ GỌI API ĐA NĂNG
     useEffect(() => {
+        let isCurrentRequest = true;
         const fetchBlogs = async () => {
             try {
                 setLoading(true);
                 let response;
+                const params = { page: currentPage, size: pageSize };
 
                 // Logic phân luồng gọi API dựa vào việc: Có Danh mục hay không? Có Từ khóa hay không?
                 if (selectedCategory) {
                     if (activeQuery) {
-                        response = await apiService.searchBlogsByCategory(selectedCategory, activeQuery);
+                        response = await apiService.searchBlogsByCategory(selectedCategory, activeQuery, params);
                     } else {
-                        response = await apiService.getBlogsByCategory(selectedCategory);
+                        response = await apiService.getBlogsByCategory(selectedCategory, params);
                     }
                 } else {
                     if (activeQuery) {
-                        response = await apiService.searchBlogs(activeQuery);
+                        response = await apiService.searchBlogs(activeQuery, params);
                     } else {
-                        response = await apiService.getPublishedBlogs();
+                        response = await apiService.getPublishedBlogs(params);
                     }
                 }
 
-                setBlogs(response.data || []);
-                setError(null);
+                const pageData = getPageData(response);
+                if (isCurrentRequest) {
+                    setBlogs(pageData.content);
+                    setTotalPages(pageData.totalPages);
+                    setTotalElements(pageData.totalElements);
+                    setError(null);
+                }
             } catch (err) {
                 console.error("Lỗi khi tải danh sách bài viết:", err);
-                setError("Không thể kết nối dữ liệu bài viết. Vui lòng thử lại sau.");
+                if (isCurrentRequest) setError(err.response?.data?.message || err.message || "Không thể kết nối dữ liệu bài viết. Vui lòng thử lại sau.");
             } finally {
-                setLoading(false);
+                if (isCurrentRequest) setLoading(false);
             }
         };
 
         fetchBlogs();
-    }, [selectedCategory, activeQuery]); // Chạy lại khi đổi danh mục hoặc bấm tìm kiếm
+        return () => {
+            isCurrentRequest = false;
+        };
+    }, [selectedCategory, activeQuery, currentPage]); // Chạy lại khi đổi trang, danh mục hoặc bấm tìm kiếm
 
     // 3. XỬ LÝ SỰ KIỆN TÌM KIẾM
     const handleSearchSubmit = (e) => {
         e.preventDefault();
-        setActiveQuery(searchKeyword);
+        setCurrentPage(0);
+        setActiveQuery(searchKeyword.trim());
     };
 
     // 4. XỬ LÝ RESET TẤT CẢ BỘ LỌC
@@ -72,6 +89,7 @@ function BlogListPage() {
         setSearchKeyword("");
         setActiveQuery("");
         setSelectedCategory(null);
+        setCurrentPage(0);
     };
 
     return (
@@ -113,7 +131,7 @@ function BlogListPage() {
                                 <button
                                     type="button"
                                     className={`list-group-item list-group-item-action border-0 rounded-2 mb-1 fw-medium ${!selectedCategory ? 'active bg-primary' : 'text-secondary'}`}
-                                    onClick={() => { setSelectedCategory(null); setActiveQuery(""); setSearchKeyword(""); }}
+                                    onClick={() => { setSelectedCategory(null); setActiveQuery(""); setSearchKeyword(""); setCurrentPage(0); }}
                                 >
                                     Tất cả bài viết
                                 </button>
@@ -122,7 +140,7 @@ function BlogListPage() {
                                         key={cat.id}
                                         type="button"
                                         className={`list-group-item list-group-item-action border-0 rounded-2 mb-1 fw-medium ${selectedCategory === cat.id ? 'active bg-primary' : 'text-secondary'}`}
-                                        onClick={() => { setSelectedCategory(cat.id); setActiveQuery(""); setSearchKeyword(""); }}
+                                        onClick={() => { setSelectedCategory(cat.id); setActiveQuery(""); setSearchKeyword(""); setCurrentPage(0); }}
                                     >
                                         {cat.name}
                                     </button>
@@ -140,7 +158,7 @@ function BlogListPage() {
                                 <strong>
                                     {selectedCategory ? categories.find(c => c.id === selectedCategory)?.name : "Tất cả danh mục"}
                                 </strong>
-                                &nbsp;({blogs.length} bài viết)
+                                &nbsp;({totalElements} bài viết)
                             </span>
                             {(selectedCategory || activeQuery) && (
                                 <button className="btn btn-link text-decoration-none btn-sm small p-0 text-danger" onClick={handleClearAllFilters}>
@@ -219,6 +237,12 @@ function BlogListPage() {
                                 ))}
                             </div>
                         )}
+                        <Pagination
+                            currentPage={currentPage}
+                            totalPages={totalPages}
+                            loading={loading}
+                            onPageChange={setCurrentPage}
+                        />
                     </div>
                 </div>
             </div>

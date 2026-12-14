@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../Auth/AuthContext'; // Import hook useAuth
-import apiService from '../../service/apiService';   // Import apiService của bạn
+import apiService from '../../service/apiService';
+import { getApiErrorMessage } from '../../utils/apiError';
 import './employer-company.css';
 
 // 1. Import Toastify
@@ -44,7 +45,7 @@ function CreateCompany() {
             let isCurrentStepValid = true;
 
             requiredInputs.forEach(input => {
-                if (!input.checkValidity()) {
+                if (!input.checkValidity() || !input.value.trim()) {
                     input.classList.add('is-invalid');
                     isCurrentStepValid = false;
                 } else {
@@ -75,13 +76,16 @@ function CreateCompany() {
     const submitData = async () => {
         // Đảm bảo user đã đăng nhập và có ID trước khi gửi
         if (!user || !user.id) {
-            toast.warn("⚠️ Không tìm thấy thông tin tài khoản nhà tuyển dụng! Vui lòng đăng nhập lại.");
+            toast.warn("Không tìm thấy thông tin tài khoản nhà tuyển dụng! Vui lòng đăng nhập lại.");
             return;
         }
 
         // Đóng gói dữ liệu formData kèm theo employerId lấy từ Context
         const payload = {
             ...formData,
+            companyName: formData.companyName.trim(),
+            address: formData.address.trim(),
+            description: formData.description.trim(),
             employerId: user.id
         };
 
@@ -107,7 +111,7 @@ function CreateCompany() {
 
         } catch (error) {
             console.error("Lỗi khi tạo công ty:", error);
-            const errorMsg = error.response?.data?.message || "Có lỗi xảy ra trong quá trình kết nối dữ liệu!";
+            const errorMsg = getApiErrorMessage(error, "Có lỗi xảy ra trong quá trình kết nối dữ liệu!");
 
             // 3. Thay thế alert bằng toast thông báo thất bại
             toast.error("Thất bại: " + errorMsg, {
@@ -198,6 +202,7 @@ function CreateCompany() {
                                             className="form-control py-2"
                                             id="companyName"
                                             name="companyName"
+                                            maxLength={200}
                                             value={formData.companyName}
                                             onChange={handleInputChange}
                                             placeholder="Ví dụ: Công ty Cổ phần Công nghệ ABC"
@@ -239,6 +244,7 @@ function CreateCompany() {
                                             className="form-control py-2"
                                             id="address"
                                             name="address"
+                                            maxLength={255}
                                             value={formData.address}
                                             onChange={handleInputChange}
                                             placeholder="Số nhà, tên đường, Quận/Huyện, Tỉnh/Thành phố"
