@@ -216,6 +216,11 @@ const apiService = {
     createCheckoutSession: (stripeRequest) => {
         return axiosClient.post('/checkout', stripeRequest);
     },
+    getCheckoutStatus: (sessionId) => {
+        return axiosClient.get('/checkout/status', {
+            params: { sessionId }
+        });
+    },
     getPackages: () => {
         return axiosClient.get('/packages');
     },

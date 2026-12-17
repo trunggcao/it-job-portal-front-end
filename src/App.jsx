@@ -33,6 +33,8 @@ import CandidateDetail from './Employer/FindCandidate/CandidateDetail';
 import BlogListPage from './Blog/BlogListPage';
 import BlogDetailPage from './Blog/BlogDetailPage';
 import PointCheckout from './Payment/PointCheckout';
+import PaymentSuccess from './Payment/PaymentSuccess';
+import PaymentCancel from './Payment/PaymentCancel';
 import AdminPaymenPackages from './Admin/Payment/AdminPaymenPackages';
 import AdminPaymentTransactions from './Admin/Payment/AdminPaymentTransactions';
 
@@ -154,6 +156,16 @@ function App() {
           <Route path="/employer/buy-points" element={
             <EmployerRoute>
               <PointCheckout />
+            </EmployerRoute>
+          } />
+          <Route path="/payment/success" element={
+            <EmployerRoute>
+              <PaymentSuccess />
+            </EmployerRoute>
+          } />
+          <Route path="/payment/cancel" element={
+            <EmployerRoute>
+              <PaymentCancel />
             </EmployerRoute>
           } />
         </Route>
