@@ -180,34 +180,40 @@ function AdminDetailCompanyVerification() {
                     <div className="col-lg-7 col-12">
                         <div className="d-flex justify-content-between align-items-center mb-2">
                             <label className="form-label small fw-bold text-secondary m-0">
-                                <i className="bi bi-image me-1"></i>Giấy phép kinh doanh / Minh chứng đính kèm
+                                <i className="bi bi-images me-1"></i>Giấy phép kinh doanh / Minh chứng đính kèm
                             </label>
-                            {requestDetail.businessLicenseUrl && (
-                                <a
-                                    href={requestDetail.businessLicenseUrl}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="btn btn-link btn-sm p-0 text-decoration-none"
-                                >
-                                    <i className="bi bi-box-arrow-up-right me-1"></i>Xem ảnh gốc
-                                </a>
-                            )}
                         </div>
-                        <div className="document-preview-pane p-2 text-center d-flex align-items-center justify-content-center">
-                            {requestDetail.businessLicenseUrl ? (
-                                <img
-                                    src={requestDetail.businessLicenseUrl}
-                                    alt="Giấy phép kinh doanh chính thức"
-                                    className="img-fluid rounded"
-                                    style={{ maxWidth: '100%', maxHeight: '550px', objectFit: 'contain' }}
-                                />
+                        {(() => {
+                            const urls = Array.isArray(requestDetail.businessLicenseUrls)
+                                ? requestDetail.businessLicenseUrls
+                                : (requestDetail.businessLicenseUrl ? [requestDetail.businessLicenseUrl] : []);
+                            return urls.length > 0 ? (
+                                <div className="document-preview-pane p-2 d-flex flex-wrap gap-2 justify-content-center">
+                                    {urls.map((url, index) => (
+                                        <a
+                                            key={`${url}-${index}`}
+                                            href={url}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="border rounded p-1"
+                                            style={{ width: 'calc(50% - 4px)', minWidth: '180px' }}
+                                        >
+                                            <img
+                                                src={url}
+                                                alt={`Giấy phép kinh doanh ${index + 1}`}
+                                                className="img-fluid rounded"
+                                                style={{ width: '100%', maxHeight: '260px', objectFit: 'contain' }}
+                                            />
+                                        </a>
+                                    ))}
+                                </div>
                             ) : (
-                                <div className="text-muted p-5 small">
+                                <div className="document-preview-pane p-5 text-center text-muted small">
                                     <i className="bi bi-image-alt fs-1 d-block mb-2 text-black-50"></i>
                                     Không có hình ảnh đính kèm minh chứng từ doanh nghiệp
                                 </div>
-                            )}
-                        </div>
+                            );
+                        })()}
                     </div>
 
                     {/* KHỐI BÊN PHẢI: Chi tiết thông tin bằng chữ */}

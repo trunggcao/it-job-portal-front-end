@@ -18,6 +18,7 @@ function VerifyCompany() {
     // Trạng thái lưu trữ danh sách lịch sử gửi yêu cầu xác thực
     const [historyRequests, setHistoryRequests] = useState([]);
     const [isLoadingHistory, setIsLoadingHistory] = useState(true);
+    const [selectedRequest, setSelectedRequest] = useState(null);
 
     const navigate = useNavigate();
 
@@ -25,11 +26,11 @@ function VerifyCompany() {
     const { user } = useAuth();
     const companyId = user?.companyId;
 
-    // Quản lý tập trung dữ liệu Form text (taxCode và chuỗi đường dẫn liên kết)
+    // Quản lý dữ liệu form và danh sách ảnh minh chứng
     const [formData, setFormData] = useState({
         taxCode: '',
-        businessLicenseUrl: ''
     });
+    const [selectedFiles, setSelectedFiles] = useState([]);
 
     // Tự động tải danh sách lịch sử khi có thông tin companyId
     useEffect(() => {
@@ -61,9 +62,34 @@ function VerifyCompany() {
         }));
     };
 
+    const handleFilesChange = (e) => {
+        const incomingFiles = Array.from(e.target.files || []);
+        const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+        const maxFileSize = 5 * 1024 * 1024;
+        const validFiles = incomingFiles.filter((file) =>
+            allowedTypes.includes(file.type) && file.size <= maxFileSize
+        );
+
+        if (validFiles.length !== incomingFiles.length) {
+            toast.warning("Chỉ chấp nhận ảnh JPG, JPEG, PNG, WEBP, GIF và mỗi ảnh tối đa 5MB.");
+        }
+
+        const mergedFiles = [...selectedFiles, ...validFiles].slice(0, 10);
+        if (selectedFiles.length + validFiles.length > 10) {
+            toast.warning("Bạn chỉ có thể tải lên tối đa 10 ảnh mỗi lần.");
+        }
+        setSelectedFiles(mergedFiles);
+        e.target.value = '';
+    };
+
+    const removeSelectedFile = (indexToRemove) => {
+        setSelectedFiles((current) => current.filter((_, index) => index !== indexToRemove));
+    };
+
     // Hàm reset form sạch sẽ khi đóng/hủy form
     const resetForm = () => {
-        setFormData({ taxCode: '', businessLicenseUrl: '' });
+        setFormData({ taxCode: '' });
+        setSelectedFiles([]);
         setValidated(false);
         setIsCreating(false);
     };
@@ -84,19 +110,22 @@ function VerifyCompany() {
             return;
         }
 
+        if (selectedFiles.length < 1 || selectedFiles.length > 10) {
+            toast.warning("Vui lòng chọn từ 1 đến 10 ảnh giấy phép kinh doanh.");
+            return;
+        }
+
         try {
             setIsSubmitting(true);
 
-            // Tạo đối tượng DTO đúng cấu trúc JSON backend yêu cầu với chuỗi URL người dùng điền vào
+            // Gửi multipart để backend upload từng ảnh lên Cloudinary
             const verificationDTO = {
                 taxCode: formData.taxCode,
-                businessLicenseUrl: formData.businessLicenseUrl,
                 companyId: String(companyId),
                 employerId: String(user?.id || '')
             };
 
-            // Gọi API gửi JSON trực tiếp lên hệ thống backend
-            await apiService.createVerificationRequest(verificationDTO);
+            await apiService.createVerificationRequest(verificationDTO, selectedFiles);
 
             // Hiển thị thông báo thành công
             toast.success("Gửi hồ sơ xác minh thành công! Vui lòng chờ phê duyệt.", {
@@ -204,9 +233,9 @@ function VerifyCompany() {
                                             <th scope="col" className="py-3 ps-3">Mã yêu cầu</th>
                                             <th scope="col" className="py-3 ps-3">Ngày gửi</th>
                                             <th scope="col" className="py-3 ps-3">Mã số thuế</th>
-                                            <th scope="col" className="py-3">Tài liệu minh chứng</th>
                                             <th scope="col" className="py-3">Người gửi</th>
                                             <th scope="col" className="py-3 text-center">Trạng thái</th>
+                                            <th scope="col" className="py-3 text-center">Chi tiết</th>
                                         </tr>
                                     </thead>
                                     <tbody className="small">
@@ -215,13 +244,17 @@ function VerifyCompany() {
                                                 <td className="fw-bold text-dark ps-3">#{req.id}</td>
                                                 <td className="text-dark ps-3">{formatDateTime(req.createdAt)}</td>
                                                 <td className="fw-bold text-dark ps-3">{req.taxCode}</td>
-                                                <td>
-                                                    <a href={req.businessLicenseUrl || req.fileUrl} target="_blank" rel="noopener noreferrer" className="text-decoration-none d-inline-flex align-items-center gap-1 text-primary fw-medium">
-                                                        <i className="bi bi-link-45deg"></i> Xem liên kết
-                                                    </a>
-                                                </td>
                                                 <td className="text-dark ps-3">{req.employerName}</td>
                                                 <td className="text-center">{getStatusBadge(req.status)}</td>
+                                                <td className="text-center">
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-sm btn-outline-primary fw-medium"
+                                                        onClick={() => setSelectedRequest(req)}
+                                                    >
+                                                        <i className="bi bi-eye me-1"></i>Xem chi tiết
+                                                    </button>
+                                                </td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -235,7 +268,7 @@ function VerifyCompany() {
                         <div className="alert alert-info border-0 shadow-sm d-flex align-items-center mb-4 bg-white" role="alert" style={{ borderLeft: '4px solid #0dcaf0' }}>
                             <i className="bi bi-info-circle-fill fs-4 me-3 text-info"></i>
                             <div>
-                                <strong className="text-dark">Quy trình xác thực:</strong> Vui lòng cung cấp chính xác mã số thuế và đính kèm đường dẫn liên kết đến Giấy phép đăng ký kinh doanh. Ban quản trị sẽ tiến hành phê duyệt hồ sơ của bạn trong vòng 24h làm việc.
+                                <strong className="text-dark">Quy trình xác thực:</strong> Vui lòng cung cấp chính xác mã số thuế và tải lên từ 1 đến 10 ảnh Giấy phép đăng ký kinh doanh. Ban quản trị sẽ tiến hành phê duyệt hồ sơ của bạn trong vòng 24h làm việc.
                             </div>
                         </div>
 
@@ -270,26 +303,46 @@ function VerifyCompany() {
                                         </div>
                                     </div>
 
-                                    {/* Ô NHẬP LINK ĐƯỜNG DẪN MINH CHỨNG */}
+                                    {/* TẢI NHIỀU ẢNH MINH CHỨNG */}
                                     <div className="mb-4">
-                                        <label htmlFor="businessLicenseUrl" className="form-label small fw-bold text-dark">
-                                            Đường dẫn Giấy phép đăng ký kinh doanh (URL tài liệu/hình ảnh trực tuyến) <span className="text-danger">*</span>
+                                        <label htmlFor="businessLicenseFiles" className="form-label small fw-bold text-dark">
+                                            Ảnh Giấy phép đăng ký kinh doanh <span className="text-danger">*</span>
                                         </label>
-                                        <div className="input-group">
-                                            <span className="input-group-text bg-light text-muted"><i className="bi bi-link-45deg"></i></span>
-                                            <input
-                                                type="url"
-                                                className="form-control py-2"
-                                                id="businessLicenseUrl"
-                                                name="businessLicenseUrl"
-                                                value={formData.businessLicenseUrl}
-                                                onChange={handleInputChange}
-                                                placeholder="Ví dụ: https://example.com/gpkd.pdf hoặc link lưu trữ Driver/Cloud..."
-                                                required
-                                            />
-                                            <div className="invalid-feedback">Vui lòng điền đúng định dạng đường dẫn liên kết hợp lệ (bắt đầu bằng http:// hoặc https://).</div>
+                                        <input
+                                            type="file"
+                                            className="form-control"
+                                            id="businessLicenseFiles"
+                                            accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif"
+                                            multiple
+                                            onChange={handleFilesChange}
+                                        />
+                                        <div className="form-text text-muted small">
+                                            Chọn tối thiểu 1, tối đa 10 ảnh; mỗi ảnh tối đa 5MB. Hỗ trợ JPG, JPEG, PNG, WEBP, GIF.
                                         </div>
-                                        <div className="form-text text-muted small">Vui lòng dán trực tiếp liên kết công khai dẫn tới ảnh scan hoặc file tài liệu minh chứng của bạn.</div>
+
+                                        {selectedFiles.length > 0 && (
+                                            <div className="d-flex flex-wrap gap-2 mt-3">
+                                                {selectedFiles.map((file, index) => (
+                                                    <div key={`${file.name}-${file.lastModified}-${index}`} className="position-relative border rounded p-1" style={{ width: '110px' }}>
+                                                        <img
+                                                            src={URL.createObjectURL(file)}
+                                                            alt={file.name}
+                                                            className="rounded"
+                                                            style={{ width: '100%', height: '90px', objectFit: 'cover' }}
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            className="btn btn-danger btn-sm position-absolute top-0 end-0 py-0 px-1"
+                                                            onClick={() => removeSelectedFile(index)}
+                                                            aria-label={`Xóa ${file.name}`}
+                                                        >
+                                                            <i className="bi bi-x"></i>
+                                                        </button>
+                                                        <div className="small text-truncate text-center mt-1" title={file.name}>{file.name}</div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
                                     </div>
 
                                     {/* Khu vực nút bấm điều hướng */}
@@ -327,6 +380,116 @@ function VerifyCompany() {
                     </div>
                 )}
             </div>
+
+            {selectedRequest && (
+                <div
+                    className="modal d-block"
+                    style={{ backgroundColor: 'rgba(0, 0, 0, 0.5)' }}
+                    tabIndex="-1"
+                    role="dialog"
+                    onClick={() => setSelectedRequest(null)}
+                >
+                    <div
+                        className="modal-dialog modal-dialog-centered modal-lg"
+                        role="document"
+                        onClick={(event) => event.stopPropagation()}
+                    >
+                        <div className="modal-content border-0 shadow">
+                            <div className="modal-header">
+                                <h5 className="modal-title fw-bold">Chi tiết yêu cầu xác thực #{selectedRequest.id}</h5>
+                                <button
+                                    type="button"
+                                    className="btn-close"
+                                    aria-label="Đóng"
+                                    onClick={() => setSelectedRequest(null)}
+                                ></button>
+                            </div>
+                            <div className="modal-body">
+                                <div className="row g-3 mb-4">
+                                    <div className="col-md-6">
+                                        <div className="text-muted small mb-1">Trạng thái</div>
+                                        {getStatusBadge(selectedRequest.status)}
+                                    </div>
+                                    <div className="col-md-6">
+                                        <div className="text-muted small mb-1">Mã số thuế</div>
+                                        <div className="fw-bold">{selectedRequest.taxCode || 'Không có'}</div>
+                                    </div>
+                                    <div className="col-md-6">
+                                        <div className="text-muted small mb-1">Công ty</div>
+                                        <div className="fw-medium">{selectedRequest.companyName || 'Không có'}</div>
+                                    </div>
+                                    <div className="col-md-6">
+                                        <div className="text-muted small mb-1">Người gửi</div>
+                                        <div className="fw-medium">{selectedRequest.employerName || 'Không có'}</div>
+                                    </div>
+                                    <div className="col-md-6">
+                                        <div className="text-muted small mb-1">Ngày gửi</div>
+                                        <div className="fw-medium">{formatDateTime(selectedRequest.createdAt) || 'Không có'}</div>
+                                    </div>
+                                    {selectedRequest.status?.toUpperCase() === 'REJECTED' && (
+                                        <div className="col-md-6">
+                                            <div className="text-muted small mb-1">Lý do bị từ chối</div>
+                                            <div className="text-danger fw-medium">
+                                                {selectedRequest.rejectReason?.trim() || 'Không có lý do cụ thể'}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div>
+                                    <div className="fw-bold mb-2">
+                                        <i className="bi bi-images me-2 text-primary"></i>Tài liệu minh chứng
+                                    </div>
+                                    {(() => {
+                                        const urls = Array.isArray(selectedRequest.businessLicenseUrls)
+                                            ? selectedRequest.businessLicenseUrls
+                                            : (selectedRequest.businessLicenseUrl ? [selectedRequest.businessLicenseUrl] : []);
+
+                                        if (urls.length === 0) {
+                                            return (
+                                                <div className="text-center text-muted py-4 bg-light rounded border">
+                                                    Không có tài liệu minh chứng
+                                                </div>
+                                            );
+                                        }
+
+                                        return (
+                                            <div className="d-flex flex-wrap gap-2">
+                                                {urls.map((url, index) => (
+                                                    <a
+                                                        key={`${url}-${index}`}
+                                                        href={url}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="border rounded p-1"
+                                                        style={{ width: 'calc(50% - 4px)', minWidth: '180px' }}
+                                                    >
+                                                        <img
+                                                            src={url}
+                                                            alt={`Tài liệu minh chứng ${index + 1}`}
+                                                            className="rounded"
+                                                            style={{ width: '100%', height: '220px', objectFit: 'contain' }}
+                                                        />
+                                                    </a>
+                                                ))}
+                                            </div>
+                                        );
+                                    })()}
+                                </div>
+                            </div>
+                            <div className="modal-footer">
+                                <button
+                                    type="button"
+                                    className="btn btn-secondary"
+                                    onClick={() => setSelectedRequest(null)}
+                                >
+                                    Đóng
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* 2. Đặt ToastContainer ở đây để quản lý hiển thị cục bộ cho trang này ở góc trên bên phải */}
             <ToastContainer position="top-right" hideProgressBar={false} newestOnTop={true} closeOnClick />

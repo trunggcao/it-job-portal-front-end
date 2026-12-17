@@ -99,8 +99,20 @@ const apiService = {
     getHistoryVerification: (id) => {
         return axiosClient.get(`/verifications/employer/history/${id}`);
     },
-    createVerificationRequest: (verificationDTO) => {
-        return axiosClient.post('/verifications/employer', verificationDTO);
+    createVerificationRequest: (verificationDTO, files = null) => {
+        if (!files || files.length === 0) {
+            return axiosClient.post('/verifications/employer', verificationDTO);
+        }
+
+        const formData = new FormData();
+        formData.append('companyId', String(verificationDTO.companyId));
+        formData.append('employerId', String(verificationDTO.employerId || ''));
+        formData.append('taxCode', verificationDTO.taxCode);
+        files.forEach((file) => formData.append('files', file));
+
+        return axiosClient.post('/verifications/employer', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' }
+        });
     },
     getAllVerificationRequests: () => {
         return axiosClient.get('/verifications/admin');
