@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import apiService from '../../service/apiService';
@@ -13,6 +13,49 @@ function CandidateDetail() {
     const [candidate, setCandidate] = useState(null);
     const [projects, setProjects] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [showContactModal, setShowContactModal] = useState(false);
+    const [sendingContact, setSendingContact] = useState(false);
+    const [contactForm, setContactForm] = useState({
+        subject: '',
+        message: ''
+    });
+
+    const openContactModal = () => {
+        setContactForm({
+            subject: candidate?.title ? `Mời trao đổi cơ hội ${candidate.title}` : 'Mời trao đổi cơ hội tuyển dụng',
+            message: `Chào ${candidate?.fullName || 'bạn'}, mình là HR tại công ty của chúng tôi và rất ấn tượng với hồ sơ của bạn. `
+        });
+        setShowContactModal(true);
+    };
+
+    const handleContactInputChange = (event) => {
+        const { name, value } = event.target;
+        setContactForm(prev => ({ ...prev, [name]: value }));
+    };
+
+    const sendContact = async (event) => {
+        event.preventDefault();
+        if (!contactForm.subject.trim() || !contactForm.message.trim()) {
+            toast.error('Vui lòng nhập đầy đủ tiêu đề và nội dung liên hệ.');
+            return;
+        }
+
+        setSendingContact(true);
+        try {
+            await apiService.sendCandidateContact({
+                profileId: candidate.profileId || Number(id),
+                subject: contactForm.subject.trim(),
+                message: contactForm.message.trim()
+            });
+            toast.success(`Đã gửi lời liên hệ tới ${candidate.fullName || 'ứng viên'} thành công.`);
+            setShowContactModal(false);
+        } catch (error) {
+            const data = error?.response?.data;
+            toast.error(data?.message || 'Không thể gửi liên hệ. Vui lòng thử lại.');
+        } finally {
+            setSendingContact(false);
+        }
+    };
 
     // --- Gọi đồng thời API Hồ sơ & API Danh sách Dự án ---
     const fetchCandidateData = async () => {
@@ -47,7 +90,9 @@ function CandidateDetail() {
     // --- Lắng nghe trạng thái đăng nhập và ID để tải dữ liệu ---
     useEffect(() => {
         if (!authLoading && user?.id) {
-            fetchCandidateData();
+            void (async () => {
+                await fetchCandidateData();
+            })();
         }
     }, [id, user, authLoading]);
 
@@ -70,6 +115,93 @@ function CandidateDetail() {
                     <h5 className="fw-bold text-dark">Quyền truy cập bị hạn chế</h5>
                     <p className="text-muted small mb-0">Vui lòng đăng nhập tài khoản **Nhà tuyển dụng** để xem thông tin chi tiết hồ sơ ứng viên.</p>
                 </div>
+
+                {showContactModal && (
+                    <div
+                        className="modal fade show d-block"
+                        tabIndex="-1"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="candidateContactTitle"
+                        style={{ backgroundColor: 'rgba(0, 0, 0, 0.5)' }}
+                    >
+                        <div className="modal-dialog modal-dialog-centered modal-lg">
+                            <form className="modal-content border-0 shadow-lg" onSubmit={sendContact}>
+                                <div className="modal-header">
+                                    <h5 className="modal-title fw-bold" id="candidateContactTitle">
+                                        <i className="bi bi-send-fill text-primary me-2"></i>
+                                        Liên hệ ứng viên {candidate.fullName || `#${candidate.profileId || id}`}
+                                    </h5>
+                                    <button
+                                        type="button"
+                                        className="btn-close"
+                                        aria-label="Đóng"
+                                        onClick={() => !sendingContact && setShowContactModal(false)}
+                                        disabled={sendingContact}
+                                    />
+                                </div>
+                                <div className="modal-body">
+                                    <div className="row g-3">
+                                        <div className="col-12">
+                                            <label className="form-label small fw-bold text-secondary">Email liên hệ</label>
+                                            <input className="form-control" value={user?.email || ''} readOnly />
+                                            <div className="form-text">Email này được tự động lấy từ tài khoản HR.</div>
+                                        </div>
+                                        <div className="col-12">
+                                            <label className="form-label small fw-bold text-secondary">
+                                                Tiêu đề <span className="text-danger">*</span>
+                                            </label>
+                                            <input
+                                                type="text"
+                                                className="form-control"
+                                                name="subject"
+                                                maxLength={255}
+                                                required
+                                                value={contactForm.subject}
+                                                onChange={handleContactInputChange}
+                                            />
+                                        </div>
+                                        <div className="col-12">
+                                            <label className="form-label small fw-bold text-secondary">
+                                                Nội dung lời nhắn <span className="text-danger">*</span>
+                                            </label>
+                                            <textarea
+                                                className="form-control"
+                                                name="message"
+                                                rows={5}
+                                                required
+                                                value={contactForm.message}
+                                                onChange={handleContactInputChange}
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="modal-footer">
+                                    <button
+                                        type="button"
+                                        className="btn btn-outline-secondary"
+                                        onClick={() => setShowContactModal(false)}
+                                        disabled={sendingContact}
+                                    >
+                                        Hủy
+                                    </button>
+                                    <button type="submit" className="btn btn-primary fw-bold" disabled={sendingContact}>
+                                        {sendingContact ? (
+                                            <>
+                                                <span className="spinner-border spinner-border-sm me-2" role="status"></span>
+                                                Đang gửi...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <i className="bi bi-send me-2"></i>Gửi liên hệ
+                                            </>
+                                        )}
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                )}
             </div>
         );
     }
@@ -228,6 +360,15 @@ function CandidateDetail() {
                                     <i className="bi bi-unlock-fill me-1"></i> Mở khóa liên hệ hồ sơ
                                 </button>
                             </div>
+                        )}
+                        {candidate.unlocked && (
+                            <button
+                                type="button"
+                                className="btn btn-success w-100 fw-bold rounded-pill shadow-sm py-2 mt-4"
+                                onClick={openContactModal}
+                            >
+                                <i className="bi bi-send-fill me-2"></i>Liên hệ ứng viên
+                            </button>
                         )}
                     </div>
                 </div>

@@ -74,6 +74,15 @@ const apiService = {
     getEmployerJobs: () => {
         return axiosClient.get('/jobs/employer/my-jobs');
     },
+    sendCandidateContact: (contactDTO) => {
+        return axiosClient.post('/contacts', contactDTO);
+    },
+    getSentCandidateContacts: (params = {}) => {
+        return axiosClient.get('/contacts/sent', { params });
+    },
+    getReceivedCandidateContacts: (params = {}) => {
+        return axiosClient.get('/contacts/received', { params });
+    },
     getResumesByJobId: (jobId) => {
         return axiosClient.get(`/recruiter/resumes/jobs/${jobId}`);
     },

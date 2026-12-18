@@ -23,6 +23,11 @@ const NOTIFICATION_META = {
         badgeClass: 'bg-danger-subtle text-danger',
         route: '/employer/verify-company',
     },
+    CANDIDATE_CONTACT: {
+        icon: 'bi-envelope-open-fill',
+        badgeClass: 'bg-primary-subtle text-primary',
+        route: null,
+    },
 };
 
 const DEFAULT_META = {
