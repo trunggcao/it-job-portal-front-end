@@ -1,4 +1,3 @@
-import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import MainLayout from './Layout/MainLayout';
 import JobListPage from './Job/JobListPage';
@@ -20,7 +19,6 @@ import CompanyCheckRoute from './Employer/Company/CompanyCheckRoute';
 import VerifyCompany from './Employer/VerifyCompany/VerifyCompany';
 import AdminLayout from './Layout/AdminLayout';
 import AdminSkills from './Admin/Skills/AdminSkills';
-import AdminDashboard from './Admin/AdminDashboard';
 import AdminUsers from './Admin/Users/AdminUsers';
 import AdminJobs from './Admin/Jobs/AdminJobs';
 import AdminCompanies from './Admin/Companies/AdminCompanies';
@@ -173,8 +171,7 @@ function App() {
 
         {/* Trang Admin */}
         <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<Navigate to="dashboard" replace />} />
-          <Route path="dashboard" element={<AdminDashboard />} />
+          <Route index element={<Navigate to="users" replace />} />
           <Route path="users" element={<AdminUsers />} />
           <Route path="jobs" element={<AdminJobs />} />
           <Route path="companies" element={<AdminCompanies />} />

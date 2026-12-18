@@ -96,14 +96,13 @@ function AdminCompanies() {
                                 <th>Website</th>
                                 <th>Địa chỉ trụ sở</th>
                                 <th>Trạng thái</th>
-                                <th style={{ width: '150px' }}>Hành động</th>
                             </tr>
                         </thead>
                         <tbody>
                             {/* Đang đợi API phản hồi */}
                             {loading ? (
                                 <tr>
-                                    <td colSpan="6" className="text-center py-4 text-secondary">
+                                    <td colSpan="5" className="text-center py-4 text-secondary">
                                         <div className="spinner-border spinner-border-sm text-danger me-2" role="status"></div>
                                         Đang tải dữ liệu hồ sơ doanh nghiệp...
                                     </td>
@@ -111,7 +110,7 @@ function AdminCompanies() {
                             ) : /*API trả về mảng rỗng */
                                 companiesList.length === 0 ? (
                                     <tr>
-                                        <td colSpan="6" className="text-center py-4 text-muted">
+                                        <td colSpan="5" className="text-center py-4 text-muted">
                                             Không tìm thấy doanh nghiệp nào trên hệ thống.
                                         </td>
                                     </tr>
@@ -142,22 +141,6 @@ function AdminCompanies() {
                                                 ) : (
                                                     <span className="badge bg-success-subtle text-success px-2 py-1">Hoạt động</span>
                                                 )}
-                                            </td>
-                                            <td>
-                                                <button
-                                                    className="btn btn-sm btn-light text-warning border-light-subtle me-1"
-                                                    title="Sửa thông tin"
-                                                    onClick={() => alert(`Sửa công ty: ${company.companyName}`)}
-                                                >
-                                                    <i className="bi bi-pencil-square"></i>
-                                                </button>
-                                                <button
-                                                    className="btn btn-sm btn-outline-danger fw-semibold"
-                                                    title="Thay đổi trạng thái khóa"
-                                                    onClick={() => alert(`Thay đổi trạng thái Lock của ID: ${company.id}`)}
-                                                >
-                                                    <i className="bi bi-toggle-on me-1"></i> Lock
-                                                </button>
                                             </td>
                                         </tr>
                                     ))

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import apiService from '../service/apiService';
 import { getApiErrorMessage } from '../utils/apiError';
@@ -56,7 +56,7 @@ function LoginPage() {
 
                 // Điều hướng người dùng dựa trên vai trò (Role) sau khi đăng nhập thành công
                 if (data.user.role === "ROLE_ADMIN") {
-                    navigate('/admin/dashboard');
+                    navigate('/admin/users');
                 }
                 else if (data.user.role === "ROLE_EMPLOYER") {
                     navigate('/employer/dashboard'); // Trang quản lý của nhà tuyển dụng

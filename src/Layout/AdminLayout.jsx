@@ -1,4 +1,3 @@
-import React from 'react';
 import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import './AdminLayout.css';
 
@@ -33,16 +32,13 @@ function AdminLayout() {
             <div className="sidebar d-flex flex-column justify-content-between pb-3">
                 <div>
                     <div className="p-4 text-center border-bottom border-secondary border-opacity-25">
-                        <Link className="text-white fw-bold fs-4 text-decoration-none" to="/admin/dashboard">
+                        <Link className="text-white fw-bold fs-4 text-decoration-none" to="/admin/users">
                             IT Admin
                         </Link>
                     </div>
 
                     {/* Menu Điều Hướng */}
                     <div className="nav flex-column nav-pills mt-4">
-                        <Link to="/admin/dashboard" className={`nav-link border-0 text-start ${isActive('/admin/dashboard')}`}>
-                            <i className="bi bi-speedometer2"></i> Bảng điều khiển
-                        </Link>
                         <Link to="/admin/users" className={`nav-link border-0 text-start ${isActive('/admin/users')}`}>
                             <i className="bi bi-people-fill"></i> Người dùng (User)
                         </Link>

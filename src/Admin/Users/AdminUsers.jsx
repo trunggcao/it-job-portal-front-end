@@ -180,20 +180,19 @@ function AdminUsers() {
                                 <th>Email</th>
                                 <th>Vai trò (Role)</th>
                                 <th style={{ width: '160px' }}>Trạng thái</th>
-                                <th style={{ width: '120px' }}>Hành động</th>
                             </tr>
                         </thead>
                         <tbody>
                             {loading ? (
                                 <tr>
-                                    <td colSpan="6" className="text-center py-4 text-secondary">
+                                    <td colSpan="5" className="text-center py-4 text-secondary">
                                         <div className="spinner-border spinner-border-sm text-primary me-2"></div>
                                         Đang tải dữ liệu người dùng...
                                     </td>
                                 </tr>
                             ) : usersList.length === 0 ? (
                                 <tr>
-                                    <td colSpan="6" className="text-center py-4 text-muted">
+                                    <td colSpan="5" className="text-center py-4 text-muted">
                                         Không tìm thấy thành viên nào phù hợp với từ khóa.
                                     </td>
                                 </tr>
@@ -228,23 +227,6 @@ function AdminUsers() {
                                                     {user.isActive ? 'Hoạt động' : 'Đang khóa'}
                                                 </label>
                                             </div>
-                                        </td>
-
-                                        <td>
-                                            <button
-                                                className="btn btn-sm btn-light text-warning border-light-subtle me-1"
-                                                title="Sửa"
-                                                onClick={() => alert(`Sửa thông tin: ${user.fullName || user.name}`)}
-                                            >
-                                                <i className="bi bi-pencil-square"></i>
-                                            </button>
-                                            <button
-                                                className="btn btn-sm btn-light text-danger border-light-subtle"
-                                                title="Xóa"
-                                                onClick={() => alert(`Xóa người dùng ID: ${user.id}`)}
-                                            >
-                                                <i className="bi bi-trash3-fill"></i>
-                                            </button>
                                         </td>
                                     </tr>
                                 ))

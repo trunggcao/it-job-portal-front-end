@@ -327,27 +327,6 @@ function CandidateDetail() {
                                 </div>
                             </div>
 
-                            {/* Số điện thoại */}
-                            <div className="d-flex align-items-start gap-2.5">
-                                <div className="text-success"><i className="bi bi-telephone-fill fs-5"></i></div>
-                                <div>
-                                    <small className="text-muted d-block" style={{ fontSize: '0.75rem' }}>Số điện thoại</small>
-                                    <span className={`small fw-medium ${!candidate.unlocked ? 'blur-text' : ''}`}>
-                                        {candidate.phone || "0987******"}
-                                    </span>
-                                </div>
-                            </div>
-
-                            {/* Địa chỉ nơi ở */}
-                            <div className="d-flex align-items-start gap-2.5">
-                                <div className="text-warning"><i className="bi bi-geo-alt-fill fs-5"></i></div>
-                                <div>
-                                    <small className="text-muted d-block" style={{ fontSize: '0.75rem' }}>Khu vực sinh sống</small>
-                                    <span className={`small fw-medium ${!candidate.unlocked ? 'blur-text' : ''}`}>
-                                        {candidate.address || "Hà Nội, Việt Nam"}
-                                    </span>
-                                </div>
-                            </div>
                         </div>
 
                         {/* NÚT THAO TÁC MUA HỒ SƠ NẾU CHƯA UNLOCK */}
@@ -388,17 +367,7 @@ function CandidateDetail() {
 
                     {/* CARD THÔNG TIN CHI TIẾT CV */}
                     <div className="card cv-section-card p-4 bg-white mb-4">
-                        {/* 1. Phần Giới thiệu bản thân */}
-                        <div className="mb-4">
-                            <div className="section-title">
-                                <i className="bi bi-person-lines-fill me-2"></i> Giới thiệu bản thân
-                            </div>
-                            <p className="text-secondary small lh-base" style={{ textAlign: 'justify' }}>
-                                {candidate.aboutMe || "Ứng viên chưa cập nhật bài viết giới thiệu bản thân chi tiết."}
-                            </p>
-                        </div>
-
-                        {/* 2. Phần Kỹ năng chuyên môn */}
+                        {/* 1. Phần Kỹ năng chuyên môn */}
                         <div className="mb-4">
                             <div className="section-title">
                                 <i className="bi bi-cpu-fill me-2"></i> Kỹ năng chuyên môn
@@ -414,25 +383,6 @@ function CandidateDetail() {
                                     <span className="text-muted small italic">Chưa cập nhật danh sách kỹ năng chuyên môn.</span>
                                 )}
                             </div>
-                        </div>
-
-                        {/* 3. Phần Kinh nghiệm làm việc tổng quát */}
-                        <div className="mb-4">
-                            <div className="section-title">
-                                <i className="bi bi-clock-history me-2"></i> Lịch sử kinh nghiệm tóm tắt
-                            </div>
-                            {candidate.experienceDetail ? (
-                                <div
-                                    className="text-secondary small lh-lg"
-                                    style={{ whiteSpace: 'pre-line' }}
-                                >
-                                    {candidate.experienceDetail}
-                                </div>
-                            ) : (
-                                <div className="text-center py-3 border border-dashed rounded bg-light text-muted small">
-                                    Ứng viên chưa bổ sung chi tiết lịch sử kinh nghiệm làm việc cụ thể.
-                                </div>
-                            )}
                         </div>
 
                         <div className="mb-2">
