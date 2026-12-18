@@ -23,6 +23,11 @@ const apiService = {
     updateJob: (jobId, jobDTO) => {
         return axiosClient.put(`/jobs/${jobId}`, jobDTO);
     },
+    calculateJobPoints: (startDate, endDate) => {
+        return axiosClient.get('/jobs/calculate-points', {
+            params: { startDate, endDate }
+        });
+    },
 
     // companies api
 

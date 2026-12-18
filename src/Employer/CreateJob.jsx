@@ -1,7 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import apiService from '../service/apiService';
 import { getApiErrorMessage } from '../utils/apiError';
+import { useAuth } from '../Auth/AuthContext';
 
 const getTodayDate = () => {
     const today = new Date();
@@ -11,6 +13,7 @@ const getTodayDate = () => {
 
 function CreateJob() {
     const navigate = useNavigate();
+    const { setUser } = useAuth();
 
     // 1. Khai báo state lưu danh sách gốc từ DB
     const [availableSkills, setAvailableSkills] = useState([]);
@@ -31,6 +34,41 @@ function CreateJob() {
     const [loading, setLoading] = useState(false);
     const [fetchingSkills, setFetchingSkills] = useState(true);
     const [message, setMessage] = useState({ type: '', text: '' });
+    const [billingPreview, setBillingPreview] = useState(null);
+    const [billingLoading, setBillingLoading] = useState(false);
+
+    useEffect(() => {
+        const startDate = getTodayDate();
+        const endDate = formData.endDate;
+
+        if (!endDate || endDate < startDate) {
+            return undefined;
+        }
+
+        let cancelled = false;
+        const timer = setTimeout(async () => {
+            try {
+                setBillingLoading(true);
+                const response = await apiService.calculateJobPoints(startDate, endDate);
+                if (!cancelled) {
+                    setBillingPreview(response?.data ?? response);
+                }
+            } catch {
+                if (!cancelled) {
+                    setBillingPreview(null);
+                }
+            } finally {
+                if (!cancelled) {
+                    setBillingLoading(false);
+                }
+            }
+        }, 300);
+
+        return () => {
+            cancelled = true;
+            clearTimeout(timer);
+        };
+    }, [formData.endDate]);
 
     // 3. Tự động tải danh sách Skill từ Database khi vừa mở trang lên
     useEffect(() => {
@@ -52,19 +90,18 @@ function CreateJob() {
     const handleInputChange = (e) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
+        if (name === 'endDate') {
+            setBillingPreview(null);
+        }
     };
 
     // 4. Xử lý logic khi bấm Check/Uncheck từng ô kĩ năng
     const handleSkillCheck = (skill) => {
         setFormData(prev => {
             const isChecked = prev.selectedSkills.some(s => s.id === skill.id);
-            let updatedSkills = [];
-
-            if (isChecked) {
-                updatedSkills = prev.selectedSkills.filter(s => s.id !== skill.id);
-            } else {
-                updatedSkills = [...prev.selectedSkills, { id: skill.id, name: skill.name }];
-            }
+            const updatedSkills = isChecked
+                ? prev.selectedSkills.filter(s => s.id !== skill.id)
+                : [...prev.selectedSkills, { id: skill.id, name: skill.name }];
 
             return { ...prev, selectedSkills: updatedSkills };
         });
@@ -112,16 +149,41 @@ function CreateJob() {
         };
 
         try {
-            await apiService.createJob(jobDataPayload);
+            const response = await apiService.createJob(jobDataPayload);
+            const createdJob = response?.data ?? response;
+            if (createdJob?.remainingPoints !== undefined) {
+                setUser(prev => {
+                    if (!prev) return prev;
+                    const updatedUser = { ...prev, points: createdJob.remainingPoints };
+                    localStorage.setItem('user', JSON.stringify(updatedUser));
+                    return updatedUser;
+                });
+            }
             setMessage({ type: 'success', text: ' Đăng tin tuyển dụng mới thành công!' });
+            toast.success(
+                `Đăng tin tuyển dụng thành công! Đã trừ ${Number(createdJob?.pointsCharged ?? billingPreview?.totalPoints ?? 0).toLocaleString('vi-VN')} điểm; còn ${Number(createdJob?.remainingPoints ?? 0).toLocaleString('vi-VN')} điểm.`,
+                { position: 'top-right', autoClose: 3000 }
+            );
 
             setTimeout(() => {
                 navigate('/employer/dashboard');
             }, 1500);
         } catch (error) {
+            const responseData = error?.response?.data;
+            const errorMessage = getApiErrorMessage(error, 'Lỗi hệ thống, không thể đăng bài!');
+
+            if (responseData?.error === 'INSUFFICIENT_POINTS') {
+                toast.error(
+                    `${responseData.message || 'Số điểm không đủ để tạo tin tuyển dụng.'} Số điểm hiện có: ${Number(responseData.currentPoints ?? 0).toLocaleString('vi-VN')}; số điểm cần: ${Number(responseData.requiredPoints ?? 0).toLocaleString('vi-VN')}.`,
+                    { position: 'top-right', autoClose: 5000 }
+                );
+            } else {
+                toast.error(errorMessage, { position: 'top-right', autoClose: 5000 });
+            }
+
             setMessage({
                 type: 'danger',
-                text: getApiErrorMessage(error, ' Lỗi hệ thống, không thể đăng bài!')
+                text: errorMessage
             });
         } finally {
             setLoading(false);
@@ -248,6 +310,22 @@ function CreateJob() {
                                 <div className="mb-4 col-md-6">
                                     <label className="form-label small fw-bold text-secondary">Hạn cuối tiếp nhận hồ sơ <span className="text-danger">*</span></label>
                                     <input type="date" name="endDate" className="form-control py-2" min={getTodayDate()} required value={formData.endDate} onChange={handleInputChange} />
+                                </div>
+
+                                <div className="alert alert-info border-0 d-flex justify-content-between align-items-center mb-4" role="status">
+                                    <div>
+                                        <div className="fw-bold"><i className="bi bi-calculator me-2"></i>Chi phí dự kiến</div>
+                                        <div className="small">
+                                            {billingLoading ? 'Đang tính số điểm...' : billingPreview
+                                                ? `${billingPreview.months} tháng x ${Number(billingPreview.pointsPerMonth).toLocaleString('vi-VN')} điểm/tháng`
+                                                : 'Chọn hạn cuối để xem chi phí'}
+                                        </div>
+                                    </div>
+                                    {billingPreview && (
+                                        <div className="fs-5 fw-bold text-primary text-nowrap ms-3">
+                                            {Number(billingPreview.totalPoints).toLocaleString('vi-VN')} điểm
+                                        </div>
+                                    )}
                                 </div>
 
                                 <div className="d-flex justify-content-end gap-2 border-top pt-4">

@@ -1,13 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { toast } from 'react-toastify';
 // Import apiService của bạn
 import apiService from '../service/apiService';
 import { getApiErrorMessage } from '../utils/apiError';
+import { useAuth } from '../Auth/AuthContext';
 
 function UpdateJob() {
     // useParams lấy chính xác jobId từ URL do thẻ <Link> truyền sang
     const { id } = useParams();
     const navigate = useNavigate();
+    const { setUser } = useAuth();
 
     // 1. Khai báo state lưu danh sách
     const [availableSkills, setAvailableSkills] = useState([]);
@@ -31,6 +34,50 @@ function UpdateJob() {
     const [loading, setLoading] = useState(false);
     const [fetchingData, setFetchingData] = useState(true); // Tấm khiên chặn UI khi đang chờ API nạp dữ liệu
     const [message, setMessage] = useState({ type: '', text: '' });
+    const [billingPreview, setBillingPreview] = useState(null);
+    const [billingLoading, setBillingLoading] = useState(false);
+    const [originalEndDate, setOriginalEndDate] = useState('');
+
+    useEffect(() => {
+        if (!formData.startDate || !originalEndDate || !formData.endDate || formData.endDate < formData.startDate) {
+            return undefined;
+        }
+
+        let cancelled = false;
+        const timer = setTimeout(async () => {
+            try {
+                setBillingLoading(true);
+                const [oldResponse, newResponse] = await Promise.all([
+                    apiService.calculateJobPoints(formData.startDate, originalEndDate),
+                    apiService.calculateJobPoints(formData.startDate, formData.endDate)
+                ]);
+                const oldBilling = oldResponse?.data ?? oldResponse;
+                const nextBilling = newResponse?.data ?? newResponse;
+                if (!cancelled) {
+                    const extraMonths = Math.max(0, (nextBilling.months || 0) - (oldBilling.months || 0));
+                    setBillingPreview({
+                        ...nextBilling,
+                        oldMonths: oldBilling.months || 0,
+                        extraMonths,
+                        extraPoints: extraMonths * (nextBilling.pointsPerMonth || 200)
+                    });
+                }
+            } catch {
+                if (!cancelled) {
+                    setBillingPreview(null);
+                }
+            } finally {
+                if (!cancelled) {
+                    setBillingLoading(false);
+                }
+            }
+        }, 300);
+
+        return () => {
+            cancelled = true;
+            clearTimeout(timer);
+        };
+    }, [formData.startDate, originalEndDate, formData.endDate]);
 
     // 3. Tự động tải danh sách Skill và Chi tiết Job khi vừa mở trang hoặc khi Reload (F5)
     useEffect(() => {
@@ -66,6 +113,7 @@ function UpdateJob() {
                     selectedSkills: currentJobFromDB.skills || [], // Đổ mảng các object skill cũ đang có vào state
                     isActive: currentJobFromDB.isActive !== undefined ? currentJobFromDB.isActive : true //  isActive từ DB
                 });
+                setOriginalEndDate(currentJobFromDB.endDate || '');
 
             } catch (error) {
                 console.error("Lỗi khi tải dữ liệu cập nhật:", error);
@@ -88,19 +136,18 @@ function UpdateJob() {
             ...prev,
             [name]: type === 'checkbox' ? checked : value
         }));
+        if (name === 'endDate') {
+            setBillingPreview(null);
+        }
     };
 
     // 4. Xử lý logic khi bấm Check/Uncheck từng ô kĩ năng
     const handleSkillCheck = (skill) => {
         setFormData(prev => {
             const isChecked = prev.selectedSkills.some(s => s.id === skill.id);
-            let updatedSkills = [];
-
-            if (isChecked) {
-                updatedSkills = prev.selectedSkills.filter(s => s.id !== skill.id);
-            } else {
-                updatedSkills = [...prev.selectedSkills, { id: skill.id, name: skill.name }];
-            }
+            const updatedSkills = isChecked
+                ? prev.selectedSkills.filter(s => s.id !== skill.id)
+                : [...prev.selectedSkills, { id: skill.id, name: skill.name }];
 
             return { ...prev, selectedSkills: updatedSkills };
         });
@@ -150,15 +197,37 @@ function UpdateJob() {
 
         try {
             // id tương ứng với jobId, jobDataPayload tương ứng với jobDTO
-            await apiService.updateJob(id, jobDataPayload);
+            const response = await apiService.updateJob(id, jobDataPayload);
+            const updatedJob = response?.data ?? response;
+            if (updatedJob?.remainingPoints !== undefined) {
+                setUser(prev => {
+                    if (!prev) return prev;
+                    const updatedUser = { ...prev, points: updatedJob.remainingPoints };
+                    localStorage.setItem('user', JSON.stringify(updatedUser));
+                    return updatedUser;
+                });
+            }
 
             setMessage({ type: 'success', text: ' Cập nhật thông tin tuyển dụng thành công!' });
+            toast.success(
+                `Cập nhật tin tuyển dụng thành công!${Number(updatedJob?.pointsCharged ?? 0) > 0
+                    ? ` Đã trừ ${Number(updatedJob.pointsCharged).toLocaleString('vi-VN')} điểm; còn ${Number(updatedJob.remainingPoints ?? 0).toLocaleString('vi-VN')} điểm.`
+                    : ' Không phát sinh phí gia hạn.'}`,
+                { position: 'top-right', autoClose: 3000 }
+            );
 
             setTimeout(() => {
                 navigate('/employer/dashboard');
             }, 1500);
         } catch (error) {
             console.error("Lỗi khi cập nhật tin bài:", error);
+            const responseData = error?.response?.data;
+            if (responseData?.error === 'INSUFFICIENT_POINTS') {
+                toast.error(
+                    `${responseData.message || 'Số điểm không đủ để gia hạn tin tuyển dụng.'} Số điểm hiện có: ${Number(responseData.currentPoints ?? 0).toLocaleString('vi-VN')}; số điểm cần: ${Number(responseData.requiredPoints ?? 0).toLocaleString('vi-VN')}.`,
+                    { position: 'top-right', autoClose: 5000 }
+                );
+            }
             setMessage({
                 type: 'danger',
                 text: getApiErrorMessage(error, ' Lỗi hệ thống, không thể cập nhật bài đăng!')
@@ -295,6 +364,24 @@ function UpdateJob() {
                                 <div className="mb-4 col-md-6">
                                     <label className="form-label small fw-bold text-secondary">Hạn cuối tiếp nhận hồ sơ <span className="text-danger">*</span></label>
                                     <input type="date" name="endDate" className="form-control py-2" min={formData.startDate || undefined} required value={formData.endDate} onChange={handleInputChange} />
+                                </div>
+
+                                <div className="alert alert-info border-0 d-flex justify-content-between align-items-center mb-4" role="status">
+                                    <div>
+                                        <div className="fw-bold"><i className="bi bi-calculator me-2"></i>Chi phí gia hạn</div>
+                                        <div className="small">
+                                            {billingLoading ? 'Đang tính số điểm...' : billingPreview
+                                                ? billingPreview.extraMonths > 0
+                                                    ? `Gia hạn thêm ${billingPreview.extraMonths} tháng (${billingPreview.extraMonths} x ${Number(billingPreview.pointsPerMonth).toLocaleString('vi-VN')} điểm)`
+                                                    : 'Không gia hạn thêm tháng, không trừ điểm'
+                                                : 'Chọn hạn cuối hợp lệ để xem chi phí'}
+                                        </div>
+                                    </div>
+                                    {billingPreview && (
+                                        <div className="fs-5 fw-bold text-primary text-nowrap ms-3">
+                                            {Number(billingPreview.extraPoints).toLocaleString('vi-VN')} điểm
+                                        </div>
+                                    )}
                                 </div>
 
                                 {/* HÀNH ĐỘNG HỦY / LƯU THAY ĐỔI */}
