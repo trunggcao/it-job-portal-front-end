@@ -167,6 +167,19 @@ function AdminJobDetail() {
                 </div>
             )}
 
+            {job.otherSkills?.length > 0 && (
+                <div className="mt-4">
+                    <h6 className="fw-bold">Kỹ năng khác</h6>
+                    <div className="d-flex flex-wrap gap-2">
+                        {job.otherSkills.map((skill, index) => (
+                            <span key={`${skill}-${index}`} className="badge bg-light text-info border px-3 py-2">
+                                {skill}
+                            </span>
+                        ))}
+                    </div>
+                </div>
+            )}
+
             <div className="mt-4">
                 <h6 className="fw-bold">Mô tả công việc</h6>
                 <div className="border rounded-3 p-3 bg-light" style={{ whiteSpace: 'pre-line' }}>

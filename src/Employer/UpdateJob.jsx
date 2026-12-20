@@ -23,6 +23,7 @@ function UpdateJob() {
         level: 'INTERN',
         description: '',
         selectedSkills: [], // Mảng chứa các object { id: ..., name: ... } được tích chọn
+        otherSkills: [],
         typeJob: 'FULL_TIME',
         requirement: '',
         startDate: '', // Giữ lại ngày tạo ban đầu từ DB để tránh bị null backend
@@ -111,6 +112,7 @@ function UpdateJob() {
                     endDate: currentJobFromDB.endDate || '',
                     companyId: currentJobFromDB.companyId || 1,
                     selectedSkills: currentJobFromDB.skills || [], // Đổ mảng các object skill cũ đang có vào state
+                    otherSkills: Array.isArray(currentJobFromDB.otherSkills) ? currentJobFromDB.otherSkills : [],
                     isActive: currentJobFromDB.isActive !== undefined ? currentJobFromDB.isActive : true //  isActive từ DB
                 });
                 setOriginalEndDate(currentJobFromDB.endDate || '');
@@ -153,6 +155,29 @@ function UpdateJob() {
         });
     };
 
+    const handleOtherSkillChange = (index, value) => {
+        setFormData(prev => ({
+            ...prev,
+            otherSkills: prev.otherSkills.map((skill, skillIndex) =>
+                skillIndex === index ? value : skill
+            )
+        }));
+    };
+
+    const addOtherSkill = () => {
+        setFormData(prev => ({
+            ...prev,
+            otherSkills: [...prev.otherSkills, '']
+        }));
+    };
+
+    const removeOtherSkill = (index) => {
+        setFormData(prev => ({
+            ...prev,
+            otherSkills: prev.otherSkills.filter((_, skillIndex) => skillIndex !== index)
+        }));
+    };
+
     // 5. Xử lý khi nhấn nút Lưu cập nhật bài viết
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -180,6 +205,7 @@ function UpdateJob() {
         setMessage({ type: '', text: '' });
 
         // Tạo jobDTO payload hoàn chỉnh tương thích 100% với Backend định dạng dữ liệu kiểm thử
+        const otherSkills = [...new Set(formData.otherSkills.map(skill => skill.trim()).filter(Boolean))];
         const jobDataPayload = {
             name: formData.name.trim(),
             location: formData.location.trim(),
@@ -192,7 +218,8 @@ function UpdateJob() {
             endDate: formData.endDate,
             companyId: formData.companyId,
             isActive: formData.isActive, // <-- Truyền dữ liệu động từ State thay vì ép cứng giá trị true
-            skills: formData.selectedSkills.map(s => ({ id: s.id })) // Chuẩn hóa mảng skill chỉ gửi id lên theo cấu trúc rút gọn của Backend
+            skills: formData.selectedSkills.map(s => ({ id: s.id })), // Chuẩn hóa mảng skill chỉ gửi id lên theo cấu trúc rút gọn của Backend
+            otherSkills: otherSkills.length > 0 ? otherSkills : null
         };
 
         try {
@@ -347,6 +374,33 @@ function UpdateJob() {
                                     </div>
                                     <div className="form-text small text-muted mt-2">
                                         Đã chọn: <span className="fw-bold text-primary">{formData.selectedSkills.map(s => s.name).join(', ') || 'Chưa chọn kĩ năng nào'}</span>
+                                    </div>
+
+                                    <div className="mt-3">
+                                        <label className="form-label small fw-bold text-secondary">Kỹ năng khác (không bắt buộc)</label>
+                                        {formData.otherSkills.map((skill, index) => (
+                                            <div className="input-group mb-2" key={`other-skill-${index}`}>
+                                                <input
+                                                    type="text"
+                                                    className="form-control"
+                                                    maxLength={100}
+                                                    value={skill}
+                                                    onChange={(e) => handleOtherSkillChange(index, e.target.value)}
+                                                    placeholder="Ví dụ: Rust"
+                                                />
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-outline-danger"
+                                                    onClick={() => removeOtherSkill(index)}
+                                                    aria-label="Xóa kỹ năng"
+                                                >
+                                                    <i className="bi bi-trash"></i>
+                                                </button>
+                                            </div>
+                                        ))}
+                                        <button type="button" className="btn btn-outline-primary btn-sm" onClick={addOtherSkill}>
+                                            <i className="bi bi-plus-lg me-1"></i>Thêm kỹ năng
+                                        </button>
                                     </div>
                                 </div>
 

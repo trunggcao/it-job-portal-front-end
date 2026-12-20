@@ -26,6 +26,7 @@ function CreateJob() {
         level: 'INTERN',
         description: '',
         selectedSkills: [], // Mảng chứa các object { id: ..., name: ... } được tích chọn
+        otherSkills: [],
         typeJob: 'FULL_TIME',
         requirement: '',
         endDate: ''
@@ -107,6 +108,29 @@ function CreateJob() {
         });
     };
 
+    const handleOtherSkillChange = (index, value) => {
+        setFormData(prev => ({
+            ...prev,
+            otherSkills: prev.otherSkills.map((skill, skillIndex) =>
+                skillIndex === index ? value : skill
+            )
+        }));
+    };
+
+    const addOtherSkill = () => {
+        setFormData(prev => ({
+            ...prev,
+            otherSkills: [...prev.otherSkills, '']
+        }));
+    };
+
+    const removeOtherSkill = (index) => {
+        setFormData(prev => ({
+            ...prev,
+            otherSkills: prev.otherSkills.filter((_, skillIndex) => skillIndex !== index)
+        }));
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
 
@@ -134,6 +158,7 @@ function CreateJob() {
         setMessage({ type: '', text: '' });
 
         // Gộp đầy đủ các trường dữ liệu truyền sang cho JobDTO ở Backend
+        const otherSkills = [...new Set(formData.otherSkills.map(skill => skill.trim()).filter(Boolean))];
         const jobDataPayload = {
             name: formData.name.trim(),
             location: formData.location.trim(),
@@ -145,7 +170,8 @@ function CreateJob() {
             startDate,
             endDate: formData.endDate,
             isActive: true,
-            skills: formData.selectedSkills
+            skills: formData.selectedSkills,
+            otherSkills: otherSkills.length > 0 ? otherSkills : null
         };
 
         try {
@@ -293,6 +319,33 @@ function CreateJob() {
                                     )}
                                     <div className="form-text small text-muted mt-2">
                                         Đã chọn: <span className="fw-bold text-primary">{formData.selectedSkills.map(s => s.name).join(', ') || 'Chưa chọn kĩ năng nào'}</span>
+                                    </div>
+
+                                    <div className="mt-3">
+                                        <label className="form-label small fw-bold text-secondary">Kỹ năng khác (không bắt buộc)</label>
+                                        {formData.otherSkills.map((skill, index) => (
+                                            <div className="input-group mb-2" key={`other-skill-${index}`}>
+                                                <input
+                                                    type="text"
+                                                    className="form-control"
+                                                    maxLength={100}
+                                                    value={skill}
+                                                    onChange={(e) => handleOtherSkillChange(index, e.target.value)}
+                                                    placeholder="Ví dụ: Rust"
+                                                />
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-outline-danger"
+                                                    onClick={() => removeOtherSkill(index)}
+                                                    aria-label="Xóa kỹ năng"
+                                                >
+                                                    <i className="bi bi-trash"></i>
+                                                </button>
+                                            </div>
+                                        ))}
+                                        <button type="button" className="btn btn-outline-primary btn-sm" onClick={addOtherSkill}>
+                                            <i className="bi bi-plus-lg me-1"></i>Thêm kỹ năng
+                                        </button>
                                     </div>
                                 </div>
 
