@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import apiService from '../service/apiService';
 
 function EmployerDashboard() {
@@ -16,6 +17,7 @@ function EmployerDashboard() {
     const [loadingResumes, setLoadingResumes] = useState(false);
     const [downloadingResumeId, setDownloadingResumeId] = useState(null);
     const [resumeDownloadError, setResumeDownloadError] = useState(null);
+    const [closingJobId, setClosingJobId] = useState(null);
 
     useEffect(() => {
         const fetchDashboardData = async () => {
@@ -68,6 +70,38 @@ function EmployerDashboard() {
         } finally {
             setLoadingResumes(false);
         }
+    };
+
+    const handleCloseJob = async (job) => {
+        if (!window.confirm(`Bạn có chắc chắn muốn đóng tin "${job.name}"?`)) return;
+
+        try {
+            setClosingJobId(job.id);
+            const response = await apiService.closeJob(job.id);
+            const updatedJob = response.data || response;
+            setJobs((currentJobs) => currentJobs.map((item) =>
+                item.id === job.id
+                    ? { ...item, ...updatedJob, status: updatedJob.status || 'CLOSED', active: false }
+                    : item
+            ));
+            toast.success('Đã đóng tin tuyển dụng thành công.');
+        } catch (err) {
+            toast.error(err.response?.data?.message || 'Không thể đóng tin tuyển dụng.');
+        } finally {
+            setClosingJobId(null);
+        }
+    };
+
+    const getJobStatusBadge = (status) => {
+        const statusConfig = {
+            PENDING: ['bg-warning-subtle text-warning', 'Chờ duyệt'],
+            OPEN: ['bg-success-subtle text-success', 'Đang mở'],
+            CLOSED: ['bg-secondary-subtle text-secondary', 'Đã đóng'],
+            EXPIRED: ['bg-dark-subtle text-dark', 'Hết hạn'],
+            REJECTED: ['bg-danger-subtle text-danger', 'Đã từ chối'],
+        };
+        const [className, label] = statusConfig[status] || ['bg-light text-secondary', status || 'Không rõ'];
+        return <span className={`badge rounded-pill px-2 py-1 ${className}`}>{label}</span>;
     };
 
     const handleDownloadResume = async (resume) => {
@@ -271,14 +305,15 @@ function EmployerDashboard() {
                                 <th>Khu vực</th>
                                 <th>Hạn nộp</th>
                                 <th>Mức lương</th>
+                                <th className="text-center">Trạng thái</th>
                                 <th className="text-center">Số CV nhận</th>
-                                <th className="text-center" style={{ width: '180px' }}>Hành động</th>
+                                <th className="text-center" style={{ width: '220px' }}>Hành động</th>
                             </tr>
                         </thead>
                         <tbody>
                             {jobs.length === 0 ? (
                                 <tr>
-                                    <td colSpan="7" className="text-center py-4 text-muted">
+                                    <td colSpan="8" className="text-center py-4 text-muted">
                                         {isCompanyActive
                                             ? "Công ty của bạn chưa có bài đăng tuyển dụng nào."
                                             : "Vui lòng hoàn tất xác thực công ty để thực hiện đăng bài tuyển dụng đầu tiên."}
@@ -297,6 +332,7 @@ function EmployerDashboard() {
                                         <td className="fw-bold text-secondary">
                                             {job.salary && job.salary > 0 ? `${job.salary.toLocaleString()} vnđ` : "Thỏa thuận"}
                                         </td>
+                                        <td className="text-center">{getJobStatusBadge(job.status)}</td>
                                         <td className="text-center">
                                             <span className={`badge rounded-pill px-2.5 py-1.5 ${job.resumesCount > 0 ? 'bg-primary-subtle text-primary' : 'bg-light text-muted'}`}>
                                                 {job.resumesCount || 0} ứng viên
@@ -318,6 +354,17 @@ function EmployerDashboard() {
                                             >
                                                 <i className="bi bi-pencil-square fs-6"></i>
                                             </Link>
+                                            {job.status !== 'CLOSED' && job.status !== 'EXPIRED' && job.status !== 'REJECTED' ? (
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-outline-danger btn-xs fw-medium px-2 py-1 ms-1"
+                                                    disabled={closingJobId === job.id}
+                                                    onClick={() => handleCloseJob(job)}
+                                                >
+                                                    <i className="bi bi-x-circle me-1"></i>
+                                                    {closingJobId === job.id ? 'Đang đóng...' : 'Đóng tin'}
+                                                </button>
+                                            ) : null}
                                         </td>
                                     </tr>
                                 ))

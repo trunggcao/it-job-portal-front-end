@@ -21,6 +21,7 @@ import AdminLayout from './Layout/AdminLayout';
 import AdminSkills from './Admin/Skills/AdminSkills';
 import AdminUsers from './Admin/Users/AdminUsers';
 import AdminJobs from './Admin/Jobs/AdminJobs';
+import AdminJobDetail from './Admin/Jobs/AdminJobDetail';
 import AdminCompanies from './Admin/Companies/AdminCompanies';
 import AdminBlogs from './Admin/Blogs/AdminBlogs';
 import AdminCompanyVerifications from './Admin/Companies/AdminCompanyVerifications';
@@ -174,6 +175,7 @@ function App() {
           <Route index element={<Navigate to="users" replace />} />
           <Route path="users" element={<AdminUsers />} />
           <Route path="jobs" element={<AdminJobs />} />
+          <Route path="jobs/:id" element={<AdminJobDetail />} />
           <Route path="companies" element={<AdminCompanies />} />
           <Route path="blogs" element={<AdminBlogs />} />
           <Route path="skills" element={<AdminSkills />} />

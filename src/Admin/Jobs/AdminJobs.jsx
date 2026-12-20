@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import apiService from '../../service/apiService';
 import { toast } from 'react-toastify';
 
@@ -8,6 +9,8 @@ function AdminJobs() {
     const [loading, setLoading] = useState(true);
     const [searchKeyword, setSearchKeyword] = useState('');
     const [searchQuery, setSearchQuery] = useState('');
+    const [statusFilter, setStatusFilter] = useState('ALL');
+    const [activeFilter, setActiveFilter] = useState('ALL');
     const [currentPage, setCurrentPage] = useState(0);
     const [totalPages, setTotalPages] = useState(0);
     const [totalElements, setTotalElements] = useState(0);
@@ -22,22 +25,37 @@ function AdminJobs() {
                 setLoading(true);
 
                 const params = { page: currentPage, size: pageSize };
-                if (searchQuery) {
-                    params.search = searchQuery;
-                }
+                let response;
 
-                const response = await apiService.getAllJobs(params);
+                if (statusFilter === 'PENDING' && activeFilter === 'ALL') {
+                    response = await apiService.adminGetPendingJobs(params);
+                } else {
+                    if (statusFilter !== 'ALL') {
+                        params.status = statusFilter;
+                    }
+                    if (activeFilter !== 'ALL') {
+                        params.isActive = activeFilter === 'ACTIVE';
+                    }
+                    response = await apiService.adminGetJobs(params);
+                }
                 const responseData = response.data;
                 const jobs = Array.isArray(responseData) ? responseData : responseData?.content || [];
+                const searchFilteredJobs = searchQuery
+                    ? jobs.filter((job) =>
+                        `${job.name || ''} ${job.companyName || ''} ${job.id || ''}`
+                            .toLowerCase()
+                            .includes(searchQuery.toLowerCase())
+                    )
+                    : jobs;
 
                 if (isCurrentRequest) {
-                    setJobsList(jobs);
+                    setJobsList(searchFilteredJobs);
                     setTotalPages(Array.isArray(responseData)
-                        ? (jobs.length > 0 ? 1 : 0)
-                        : responseData?.totalPages ?? (jobs.length > 0 ? 1 : 0));
+                        ? (searchFilteredJobs.length > 0 ? 1 : 0)
+                        : responseData?.totalPages ?? (searchFilteredJobs.length > 0 ? 1 : 0));
                     setTotalElements(Array.isArray(responseData)
-                        ? jobs.length
-                        : responseData?.totalElements ?? jobs.length);
+                        ? searchFilteredJobs.length
+                        : responseData?.totalElements ?? searchFilteredJobs.length);
                 }
             } catch (error) {
                 if (isCurrentRequest) {
@@ -56,12 +74,24 @@ function AdminJobs() {
         return () => {
             isCurrentRequest = false;
         };
-    }, [currentPage, pageSize, searchQuery]);
+    }, [currentPage, pageSize, searchQuery, statusFilter, activeFilter]);
 
     const handleSearchSubmit = (e) => {
         e.preventDefault();
         setCurrentPage(0);
         setSearchQuery(searchKeyword.trim());
+    };
+
+    const getStatusBadge = (status) => {
+        const statusConfig = {
+            PENDING: ['bg-warning-subtle text-warning', 'Chờ duyệt'],
+            OPEN: ['bg-success-subtle text-success', 'Đang mở'],
+            CLOSED: ['bg-secondary-subtle text-secondary', 'Đã đóng'],
+            EXPIRED: ['bg-dark-subtle text-dark', 'Hết hạn'],
+            REJECTED: ['bg-danger-subtle text-danger', 'Đã từ chối'],
+        };
+        const [className, label] = statusConfig[status] || ['bg-secondary-subtle text-secondary', status || 'Không rõ'];
+        return <span className={`badge ${className} rounded-pill px-2 py-1`}>{label}</span>;
     };
 
     const getVisiblePages = () => {
@@ -94,19 +124,51 @@ function AdminJobs() {
                         <i className="bi bi-briefcase-fill text-warning me-2"></i>Quản lý tin tuyển dụng (Jobs)
                     </h5>
 
-                    {/* Form Tìm kiếm truyền Params */}
-                    <form onSubmit={handleSearchSubmit} className="search-box input-group input-group-sm">
-                        <input
-                            type="text"
-                            className="form-control"
-                            placeholder="Tìm kiếm vị trí tin..."
-                            value={searchKeyword}
-                            onChange={(e) => setSearchKeyword(e.target.value)}
-                        />
-                        <button className="btn btn-outline-secondary" type="submit">
-                            <i className="bi bi-search"></i>
-                        </button>
-                    </form>
+                    <div className="d-flex flex-wrap gap-2 justify-content-sm-end">
+                        <select
+                            className="form-select form-select-sm"
+                            style={{ width: '145px' }}
+                            value={statusFilter}
+                            onChange={(e) => {
+                                setStatusFilter(e.target.value);
+                                setCurrentPage(0);
+                            }}
+                            aria-label="Lọc trạng thái tin tuyển dụng"
+                        >
+                            <option value="ALL">Tất cả trạng thái</option>
+                            <option value="PENDING">Chờ duyệt</option>
+                            <option value="OPEN">Đang mở</option>
+                            <option value="CLOSED">Đã đóng</option>
+                            <option value="EXPIRED">Hết hạn</option>
+                            <option value="REJECTED">Đã từ chối</option>
+                        </select>
+                        <select
+                            className="form-select form-select-sm"
+                            style={{ width: '120px' }}
+                            value={activeFilter}
+                            onChange={(e) => {
+                                setActiveFilter(e.target.value);
+                                setCurrentPage(0);
+                            }}
+                            aria-label="Lọc trạng thái hiển thị"
+                        >
+                            <option value="ALL">Tất cả hiển thị</option>
+                            <option value="ACTIVE">Đang hoạt động</option>
+                            <option value="INACTIVE">Không hoạt động</option>
+                        </select>
+                        <form onSubmit={handleSearchSubmit} className="search-box input-group input-group-sm">
+                            <input
+                                type="text"
+                                className="form-control"
+                                placeholder="Tìm kiếm tin..."
+                                value={searchKeyword}
+                                onChange={(e) => setSearchKeyword(e.target.value)}
+                            />
+                            <button className="btn btn-outline-secondary" type="submit">
+                                <i className="bi bi-search"></i>
+                            </button>
+                        </form>
+                    </div>
                 </div>
 
                 <div className="table-responsive">
@@ -118,14 +180,16 @@ function AdminJobs() {
                                 <th>Công ty đăng</th>
                                 <th>Hạn nộp</th>
                                 <th>Trạng thái</th>
+                                <th>Hoạt động</th>
                                 <th>Ngày đăng</th>
+                                <th className="text-end">Thao tác</th>
                             </tr>
                         </thead>
                         <tbody>
                             {/* Hiển thị vòng xoay Loading khi đợi kết nối API */}
                             {loading ? (
                                 <tr>
-                                    <td colSpan="6" className="text-center py-4 text-secondary">
+                                    <td colSpan="8" className="text-center py-4 text-secondary">
                                         <div className="spinner-border spinner-border-sm text-warning me-2" role="status"></div>
                                         Đang tải dữ liệu tin tuyển dụng...
                                     </td>
@@ -133,7 +197,7 @@ function AdminJobs() {
                             ) : /* Kết nối thành công nhưng danh sách rỗng */
                                 jobsList.length === 0 ? (
                                     <tr>
-                                        <td colSpan="6" className="text-center py-4 text-muted">
+                                        <td colSpan="8" className="text-center py-4 text-muted">
                                             Không tìm thấy bài đăng tuyển dụng nào phù hợp.
                                         </td>
                                     </tr>
@@ -142,21 +206,39 @@ function AdminJobs() {
                                     jobsList.map((job) => (
                                         <tr key={job.id}>
                                             <td className="text-secondary"># {job.id}</td>
-                                            <td className="fw-medium text-dark">{job.name}</td>
+                                            <td className="fw-medium">
+                                                <Link
+                                                    to={`/admin/jobs/${job.id}`}
+                                                    className="text-decoration-none text-dark"
+                                                >
+                                                    {job.name}
+                                                </Link>
+                                            </td>
                                             <td>{job.companyName}</td>
                                             <td>{job.endDate}</td>
                                             <td>
+                                                {getStatusBadge(job.status)}
+                                            </td>
+                                            <td>
                                                 {job.active === true ? (
-                                                    <span className="badge bg-success-subtle text-success rounded-pill px-2.5 py-1.5 small">
-                                                        Đang hiển thị
+                                                    <span className="badge bg-success-subtle text-success rounded-pill px-2 py-1">
+                                                        Đang hoạt động
                                                     </span>
                                                 ) : (
-                                                    <span className="badge bg-danger-subtle text-danger rounded-pill px-2.5 py-1.5 small">
-                                                        Đã ẩn/Khóa
+                                                    <span className="badge bg-secondary-subtle text-secondary rounded-pill px-2 py-1">
+                                                        Không hoạt động
                                                     </span>
                                                 )}
                                             </td>
                                             <td>{job.createdAt}</td>
+                                            <td className="text-end">
+                                                <Link
+                                                    to={`/admin/jobs/${job.id}`}
+                                                    className="btn btn-sm btn-outline-primary"
+                                                >
+                                                    <i className="bi bi-eye me-1"></i>Xem chi tiết
+                                                </Link>
+                                            </td>
                                         </tr>
                                     ))
                                 )}

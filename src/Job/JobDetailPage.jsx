@@ -20,6 +20,10 @@ function JobDetailPage() {
     const [applyError, setApplyError] = useState(null);
     const [applySuccess, setApplySuccess] = useState(false);
 
+    const isJobClosed = job?.status === 'CLOSED';
+    const isJobExpired = job?.status === 'EXPIRED'
+        || (job?.endDate && new Date(`${job.endDate}T23:59:59`) < new Date());
+
     const handleResumeFile = (file) => {
         setApplyError(null);
         if (!file) return;
@@ -77,6 +81,15 @@ function JobDetailPage() {
         e.preventDefault();
         setApplyError(null);
         setApplySuccess(false);
+
+        if (isJobClosed) {
+            setApplyError("Tin tuyển dụng đã được đóng.");
+            return;
+        }
+        if (isJobExpired) {
+            setApplyError("Tin tuyển dụng đã hết hạn.");
+            return;
+        }
 
         // Kiểm tra trạng thái đăng nhập dựa vào Token dưới LocalStorage
         const token = localStorage.getItem('token');
@@ -174,9 +187,19 @@ function JobDetailPage() {
                         </div>
                         <div className="col-lg-auto text-lg-end d-flex gap-2 w-100-mobile">
                             <button className="btn btn-outline-secondary px-3 py-2 fw-medium"><i className="bi bi-heart"></i> Lưu việc làm</button>
-                            <button className="btn btn-primary px-4 py-2 fw-medium" data-bs-toggle="modal" data-bs-target="#applyModal">
-                                <i className="bi bi-cursor-fill me-1"></i> Ứng tuyển ngay
-                            </button>
+                            {isJobClosed ? (
+                                <button type="button" className="btn btn-secondary px-4 py-2 fw-medium" disabled>
+                                    <i className="bi bi-x-circle me-1"></i> Đã đóng
+                                </button>
+                            ) : isJobExpired ? (
+                                <button type="button" className="btn btn-secondary px-4 py-2 fw-medium" disabled>
+                                    <i className="bi bi-hourglass-bottom me-1"></i> Hết hạn
+                                </button>
+                            ) : (
+                                <button className="btn btn-primary px-4 py-2 fw-medium" data-bs-toggle="modal" data-bs-target="#applyModal">
+                                    <i className="bi bi-cursor-fill me-1"></i> Ứng tuyển ngay
+                                </button>
+                            )}
                         </div>
                     </div>
                 </div>

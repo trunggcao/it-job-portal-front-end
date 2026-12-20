@@ -23,6 +23,9 @@ const apiService = {
     updateJob: (jobId, jobDTO) => {
         return axiosClient.put(`/jobs/${jobId}`, jobDTO);
     },
+    closeJob: (jobId) => {
+        return axiosClient.put(`/jobs/${jobId}/close`);
+    },
     calculateJobPoints: (startDate, endDate) => {
         return axiosClient.get('/jobs/calculate-points', {
             params: { startDate, endDate }
@@ -144,6 +147,19 @@ const apiService = {
     // ADMIN API
     getAllUsers: (params = {}) => {
         return axiosClient.get('/admin/users', { params });
+    },
+    // Admin Job API
+    adminGetPendingJobs: (params = {}) => {
+        return axiosClient.get('/admin/jobs/pending', { params });
+    },
+    adminGetJobs: (params = {}) => {
+        return axiosClient.get('/admin/jobs', { params });
+    },
+    adminApproveJob: (id) => {
+        return axiosClient.put(`/admin/jobs/${id}/approve`);
+    },
+    adminRejectJob: (id, rejectData = {}) => {
+        return axiosClient.put(`/admin/jobs/${id}/reject`, rejectData);
     },
     getUserById: (id) => {
         return axiosClient.get(`/users/${id}`);
