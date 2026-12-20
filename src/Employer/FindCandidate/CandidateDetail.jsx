@@ -416,6 +416,31 @@ function CandidateDetail() {
                                                     <strong>Mô tả dự án:</strong> {project.description}
                                                 </div>
                                             )}
+                                            {Array.isArray(project.linkProjects) && project.linkProjects.length > 0 && (
+                                                candidate.unlocked ? (
+                                                    <div className="d-flex flex-wrap gap-2 mt-3">
+                                                        {project.linkProjects.map((link, linkIndex) => (
+                                                            <a
+                                                                key={`${link}-${linkIndex}`}
+                                                                href={link}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="btn btn-sm btn-outline-primary"
+                                                            >
+                                                                <i className="bi bi-link-45deg me-1"></i>
+                                                                Link {linkIndex + 1}
+                                                            </a>
+                                                        ))}
+                                                    </div>
+                                                ) : (
+                                                    <div className="d-flex align-items-center gap-2 mt-3 text-muted small">
+                                                        <span className="blur-text bg-light border rounded px-3 py-2">
+                                                            https://project-link-hidden
+                                                        </span>
+                                                        <i className="bi bi-lock-fill text-danger" title="Cần mở khóa hồ sơ"></i>
+                                                    </div>
+                                                )
+                                            )}
                                         </div>
                                     ))}
                                 </div>

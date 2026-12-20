@@ -34,7 +34,8 @@ export default function CandidateProfile() {
         projectName: '',
         startDate: '',
         endDate: '',
-        description: ''
+        description: '',
+        linkProjects: []
     });
 
     // --- KIỂM TRA HỒ SƠ CÓ TRỐNG HAY KHÔNG ---
@@ -159,7 +160,7 @@ export default function CandidateProfile() {
     // --- LOGIC THÊM, SỬA, XÓA DỰ ÁN ---
     const openAddProjectModal = () => {
         setIsEditProjectMode(false);
-        setProjectForm({ projectName: '', startDate: '', endDate: '', description: '' });
+        setProjectForm({ projectName: '', startDate: '', endDate: '', description: '', linkProjects: [] });
         setShowProjectModal(true);
     };
 
@@ -170,9 +171,33 @@ export default function CandidateProfile() {
             projectName: project.projectName,
             startDate: project.startDate || '',
             endDate: project.endDate || '',
-            description: project.description
+            description: project.description,
+            linkProjects: Array.isArray(project.linkProjects) ? [...project.linkProjects] : []
         });
         setShowProjectModal(true);
+    };
+
+    const addProjectLink = () => {
+        setProjectForm((current) => ({
+            ...current,
+            linkProjects: [...(current.linkProjects || []), '']
+        }));
+    };
+
+    const updateProjectLink = (index, value) => {
+        setProjectForm((current) => ({
+            ...current,
+            linkProjects: (current.linkProjects || []).map((link, linkIndex) =>
+                linkIndex === index ? value : link
+            )
+        }));
+    };
+
+    const removeProjectLink = (index) => {
+        setProjectForm((current) => ({
+            ...current,
+            linkProjects: (current.linkProjects || []).filter((_, linkIndex) => linkIndex !== index)
+        }));
     };
 
     const handleSaveProject = async (e) => {
@@ -196,7 +221,13 @@ export default function CandidateProfile() {
             ...projectForm,
             projectName: projectForm.projectName.trim(),
             description: projectForm.description.trim(),
-            endDate: projectForm.endDate || null
+            endDate: projectForm.endDate || null,
+            linkProjects: (projectForm.linkProjects || [])
+                .map((link) => link.trim())
+                .filter(Boolean)
+                .length > 0
+                ? (projectForm.linkProjects || []).map((link) => link.trim()).filter(Boolean)
+                : null
         };
 
         try {
@@ -445,6 +476,22 @@ export default function CandidateProfile() {
                                                 </div>
                                             </div>
                                             <p className="text-muted small mb-0" style={{ whiteSpace: 'pre-line' }}>{project.description}</p>
+                                            {Array.isArray(project.linkProjects) && project.linkProjects.length > 0 && (
+                                                <div className="d-flex flex-wrap gap-2 mt-3">
+                                                    {project.linkProjects.map((link, linkIndex) => (
+                                                        <a
+                                                            key={`${link}-${linkIndex}`}
+                                                            href={link}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="btn btn-sm btn-outline-primary"
+                                                        >
+                                                            <i className="bi bi-link-45deg me-1"></i>
+                                                            Link {linkIndex + 1}
+                                                        </a>
+                                                    ))}
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
                                 ))}
@@ -489,6 +536,37 @@ export default function CandidateProfile() {
                                     <div className="mb-3">
                                         <label className="form-label fw-semibold">Mô tả chi tiết</label>
                                         <textarea className="form-control" rows="4" value={projectForm.description} onChange={e => setProjectForm({ ...projectForm, description: e.target.value })} placeholder="Nhập mô tả chi tiết về dự án" required></textarea>
+                                    </div>
+                                    <div className="mb-2">
+                                        <div className="d-flex justify-content-between align-items-center mb-2">
+                                            <label className="form-label fw-semibold mb-0">Link dự án (không bắt buộc)</label>
+                                            <button type="button" className="btn btn-sm btn-outline-primary" onClick={addProjectLink}>
+                                                <i className="bi bi-plus-lg me-1"></i>Thêm link
+                                            </button>
+                                        </div>
+                                        {(projectForm.linkProjects || []).map((link, index) => (
+                                            <div className="input-group mb-2" key={index}>
+                                                <span className="input-group-text"><i className="bi bi-link-45deg"></i></span>
+                                                <input
+                                                    type="url"
+                                                    className="form-control"
+                                                    value={link}
+                                                    onChange={(e) => updateProjectLink(index, e.target.value)}
+                                                    placeholder="https://github.com/ten-dang-nhap/du-an"
+                                                />
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-outline-danger"
+                                                    onClick={() => removeProjectLink(index)}
+                                                    aria-label="Xóa link dự án"
+                                                >
+                                                    <i className="bi bi-trash"></i>
+                                                </button>
+                                            </div>
+                                        ))}
+                                        {(!projectForm.linkProjects || projectForm.linkProjects.length === 0) && (
+                                            <div className="text-muted small">Chưa có link nào. Bỏ trống sẽ gửi giá trị null.</div>
+                                        )}
                                     </div>
                                 </div>
                                 <div className="modal-footer bg-light">
