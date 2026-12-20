@@ -134,7 +134,8 @@ function CompanyListPage() {
                                                 <img
                                                     src={company.logoUrl || "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=150&q=80"}
                                                     alt={`${company.companyName} Logo`}
-                                                    className="w-100 h-100 object-fit-cover"
+                                                    className="w-100 h-100"
+                                                    style={{ objectFit: 'contain', objectPosition: 'center', padding: '4px' }}
                                                 />
                                             </div>
                                             <div>

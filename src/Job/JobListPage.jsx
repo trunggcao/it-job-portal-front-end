@@ -199,8 +199,16 @@ function JobListPage() {
                                         <div className="row align-items-center g-3">
                                             <div className="col-auto">
                                                 {/* Logo viết tắt từ tên công ty */}
-                                                <div className="bg-primary-subtle text-primary company-logo-box rounded d-flex align-items-center justify-content-center fw-bold" style={{ width: '50px', height: '50px' }}>
-                                                    {job.companyName ? job.companyName.substring(0, 2).toUpperCase() : 'IT'}
+                                                <div className="bg-primary-subtle text-primary company-logo-box rounded d-flex align-items-center justify-content-center fw-bold overflow-hidden" style={{ width: '60px', height: '60px', marginLeft: '0' }}>
+                                                    {job.companyLogoUrl ? (
+                                                        <img
+                                                            src={job.companyLogoUrl}
+                                                            alt={`Logo ${job.companyName || 'công ty'}`}
+                                                            className="w-100 h-100"
+                                                        />
+                                                    ) : (
+                                                        job.companyName ? job.companyName.substring(0, 2).toUpperCase() : 'IT'
+                                                    )}
                                                 </div>
                                             </div>
                                             <div className="col">

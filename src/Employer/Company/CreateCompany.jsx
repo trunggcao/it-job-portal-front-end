@@ -23,9 +23,11 @@ function CreateCompany() {
         companyName: '',
         website: '',
         address: '',
-        logoUrl: '',
         description: ''
     });
+    const [logoFile, setLogoFile] = useState(null);
+    const [logoPreview, setLogoPreview] = useState('');
+    const [logoError, setLogoError] = useState('');
 
     // Cập nhật giá trị khi người dùng nhập dữ liệu vào ô input/textarea
     const handleInputChange = (e) => {
@@ -34,6 +36,28 @@ function CreateCompany() {
             ...prev,
             [name]: value
         }));
+    };
+
+    const handleLogoChange = (e) => {
+        const file = e.target.files?.[0] || null;
+        setLogoError('');
+
+        if (!file) {
+            setLogoFile(null);
+            setLogoPreview('');
+            return;
+        }
+
+        if (!file.type.startsWith('image/')) {
+            setLogoFile(null);
+            setLogoPreview('');
+            setLogoError('Vui lòng chọn tệp ảnh hợp lệ.');
+            e.target.value = '';
+            return;
+        }
+
+        setLogoFile(file);
+        setLogoPreview(URL.createObjectURL(file));
     };
 
     // Xử lý chuyển đổi qua lại giữa các bước đi và validate dữ liệu form
@@ -81,7 +105,7 @@ function CreateCompany() {
         }
 
         // Đóng gói dữ liệu formData kèm theo employerId lấy từ Context
-        const payload = {
+        const companyData = {
             ...formData,
             companyName: formData.companyName.trim(),
             address: formData.address.trim(),
@@ -92,8 +116,19 @@ function CreateCompany() {
         try {
             setIsSubmitting(true); // Khóa nút bấm, hiển thị trạng thái chờ
 
+            const payload = new FormData();
+            payload.append('companyName', companyData.companyName);
+            payload.append('website', companyData.website.trim());
+            payload.append('address', companyData.address);
+            payload.append('description', companyData.description);
+            payload.append('employerId', String(companyData.employerId));
+            payload.append('companyDTO', new Blob([JSON.stringify(companyData)], { type: 'application/json' }));
+            if (logoFile) {
+                payload.append('logo', logoFile);
+            }
+
             // Gọi API tạo công ty từ dịch vụ apiService đã import
-            const response = await apiService.createCompany(payload);
+            await apiService.createCompany(payload);
 
             // 2. Thay thế alert bằng toast thông báo thành công
             toast.success("Khởi tạo hồ sơ công ty thành công!", {
@@ -254,20 +289,25 @@ function CreateCompany() {
                                     </div>
 
                                     <div className="mb-3">
-                                        <label htmlFor="logoUrl" className="form-label small fw-bold text-dark">Đường dẫn ảnh Logo (Logo URL)</label>
-                                        <div className="input-group">
-                                            <span className="input-group-text bg-light text-muted"><i className="bi bi-image"></i></span>
-                                            <input
-                                                type="text"
-                                                className="form-control py-2"
-                                                id="logoUrl"
-                                                name="logoUrl"
-                                                value={formData.logoUrl}
-                                                onChange={handleInputChange}
-                                                placeholder="https://link-anh-logo.png"
-                                            />
-                                        </div>
-                                        <div className="form-text text-muted">Dán link ảnh đại diện thương hiệu công ty.</div>
+                                        <label htmlFor="logoFile" className="form-label small fw-bold text-dark">Ảnh Logo công ty</label>
+                                        <input
+                                            type="file"
+                                            className={`form-control ${logoError ? 'is-invalid' : ''}`}
+                                            id="logoFile"
+                                            accept="image/*"
+                                            onChange={handleLogoChange}
+                                        />
+                                        {logoError && <div className="invalid-feedback">{logoError}</div>}
+                                        <div className="form-text text-muted">Chỉ chọn 1 ảnh logo (không bắt buộc).</div>
+                                        {logoPreview && (
+                                            <div className="mt-3 border rounded-3 p-2 d-inline-block bg-light">
+                                                <img
+                                                    src={logoPreview}
+                                                    alt="Xem trước logo công ty"
+                                                    style={{ width: '120px', height: '120px', objectFit: 'contain' }}
+                                                />
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
 

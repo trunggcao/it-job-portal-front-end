@@ -35,7 +35,10 @@ const apiService = {
     // companies api
 
     createCompany: (companyDTO) => {
-        return axiosClient.post('/companies', companyDTO);
+        const config = companyDTO instanceof FormData
+            ? { headers: { 'Content-Type': 'multipart/form-data' } }
+            : undefined;
+        return axiosClient.post('/companies', companyDTO, config);
     },
     getAllCompanies: (params = {}) => {
         const keyword = params.keyword?.trim();

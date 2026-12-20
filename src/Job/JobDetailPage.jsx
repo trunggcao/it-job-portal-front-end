@@ -166,8 +166,16 @@ function JobDetailPage() {
                 <div className="container">
                     <div className="row align-items-center g-4">
                         <div className="col-auto">
-                            <div className="bg-primary-subtle rounded text-primary company-logo border border-primary-subtle d-flex align-items-center justify-content-center fw-bold fs-4" style={{ width: '65px', height: '65px' }}>
-                                {job.companyName ? job.companyName.substring(0, 2).toUpperCase() : 'IT'}
+                            <div className="bg-primary-subtle rounded text-primary company-logo border border-primary-subtle d-flex align-items-center justify-content-center fw-bold fs-4 overflow-hidden" style={{ width: '65px', height: '65px' }}>
+                                {job.companyLogoUrl ? (
+                                    <img
+                                        src={job.companyLogoUrl}
+                                        alt={`Logo ${job.companyName || 'công ty'}`}
+                                        className="w-100 h-100 rounded"
+                                    />
+                                ) : (
+                                    job.companyName ? job.companyName.substring(0, 2).toUpperCase() : 'IT'
+                                )}
                             </div>
                         </div>
                         <div className="col">
