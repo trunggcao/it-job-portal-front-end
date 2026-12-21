@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import apiService from '../../service/apiService';
 import { toast } from 'react-toastify';
 import { getApiErrorMessage } from '../../utils/apiError';
@@ -18,7 +18,7 @@ function AdminSkills() {
     const [editingSkill, setEditingSkill] = useState(null);
 
     // Hàm lấy danh sách kỹ năng từ API
-    const fetchSkills = async () => {
+    const fetchSkills = useCallback(async () => {
         try {
             setLoading(true);
             const response = await apiService.getAllSkills();
@@ -29,12 +29,21 @@ function AdminSkills() {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     // Tự động gọi API khi load trang lần đầu
     useEffect(() => {
-        fetchSkills();
-    }, []);
+        let isActive = true;
+        Promise.resolve().then(() => {
+            if (isActive) {
+                return fetchSkills();
+            }
+            return undefined;
+        });
+        return () => {
+            isActive = false;
+        };
+    }, [fetchSkills]);
 
     // Kích hoạt khi bấm nút Sửa trên dòng dữ liệu
     const handleEditClick = (skill) => {

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import apiService from '../../service/apiService';
@@ -57,14 +57,17 @@ function CandidateDetail() {
         }
     };
 
+    const userId = user?.id;
+
     // --- Gọi đồng thời API Hồ sơ & API Danh sách Dự án ---
-    const fetchCandidateData = async () => {
+    const fetchCandidateData = useCallback(async () => {
+        if (!userId) return;
         try {
             setLoading(true);
 
             // Chạy song song cả 2 API để tối ưu tốc độ tải trang
             const [profileRes, projectsRes] = await Promise.all([
-                apiService.getCandidateProfileDetail(id, user.id),
+                apiService.getCandidateProfileDetail(id, userId),
                 apiService.getCandidateProjectsByProfileId(id)
             ]);
 
@@ -85,16 +88,22 @@ function CandidateDetail() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [id, userId]);
 
     // --- Lắng nghe trạng thái đăng nhập và ID để tải dữ liệu ---
     useEffect(() => {
-        if (!authLoading && user?.id) {
-            void (async () => {
-                await fetchCandidateData();
-            })();
-        }
-    }, [id, user, authLoading]);
+        if (authLoading || !userId) return undefined;
+        let isActive = true;
+        Promise.resolve().then(() => {
+            if (isActive) {
+                return fetchCandidateData();
+            }
+            return undefined;
+        });
+        return () => {
+            isActive = false;
+        };
+    }, [authLoading, userId, fetchCandidateData]);
 
     // === GIAO DIỆN CHỜ XÁC THỰC TÀI KHOẢN ===
     if (authLoading) {

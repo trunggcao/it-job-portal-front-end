@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { toast } from 'react-toastify';
 import apiService from '../../service/apiService';
 import { useAuth } from '../../Auth/AuthContext';
@@ -38,7 +38,7 @@ function FindCandidate() {
     const [sendingContact, setSendingContact] = useState(false);
 
     // --- 1. Gọi API lấy danh sách kỹ năng hệ thống để render ra các ô checkbox ---
-    const fetchSystemSkills = async () => {
+    const fetchSystemSkills = useCallback(async () => {
         try {
             const response = await apiService.getAllSkills();
             if (response && response.data) {
@@ -48,9 +48,9 @@ function FindCandidate() {
             console.error("Lỗi khi tải danh sách kỹ năng hệ thống:", error);
             toast.error("Không thể tải danh sách kỹ năng bộ lọc!");
         }
-    };
+    }, []);
 
-    const fetchCandidates = async (page = currentPage) => {
+    const fetchCandidates = useCallback(async (page = currentPage) => {
         // Nếu thông tin user chưa tồn tại hoặc không có ID, không gọi API
         if (!user || !user.id) return;
 
@@ -76,7 +76,7 @@ function FindCandidate() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [currentPage, user, searchFilters.title, searchFilters.minYearsOfExperience, searchFilters.skillIds]);
 
     const handleUnlockProfile = (profileId, candidateName) => {
         if (!user || !user.id) {
@@ -128,16 +128,31 @@ function FindCandidate() {
 
     // --- 3. Lắng nghe trạng thái đăng nhập để tải dữ liệu ban đầu ---
     useEffect(() => {
-        void (async () => {
-            await fetchSystemSkills();
-        })();
-    }, [user?.id, authLoading]);
+        let isActive = true;
+        Promise.resolve().then(() => {
+            if (isActive) {
+                return fetchSystemSkills();
+            }
+            return undefined;
+        });
+        return () => {
+            isActive = false;
+        };
+    }, [user?.id, authLoading, fetchSystemSkills]);
 
     useEffect(() => {
-        if (!authLoading && user?.id) {
-            void fetchCandidates(currentPage);
-        }
-    }, [currentPage, user?.id, authLoading]);
+        if (authLoading || !user?.id) return undefined;
+        let isActive = true;
+        Promise.resolve().then(() => {
+            if (isActive) {
+                return fetchCandidates(currentPage);
+            }
+            return undefined;
+        });
+        return () => {
+            isActive = false;
+        };
+    }, [currentPage, user?.id, authLoading, fetchCandidates]);
 
     // --- Xử lý thay đổi dữ liệu các ô nhập Text / Number ---
     const handleInputChange = (e) => {

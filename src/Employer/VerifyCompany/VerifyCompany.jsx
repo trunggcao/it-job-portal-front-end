@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -21,8 +21,6 @@ function VerifyCompany() {
     const [isLoadingHistory, setIsLoadingHistory] = useState(true);
     const [selectedRequest, setSelectedRequest] = useState(null);
 
-    const navigate = useNavigate();
-
     // Lấy thông tin user từ AuthContext 
     const { user } = useAuth();
     const companyId = user?.companyId;
@@ -33,12 +31,7 @@ function VerifyCompany() {
     });
     const [selectedFiles, setSelectedFiles] = useState([]);
 
-    // Tự động tải danh sách lịch sử khi có thông tin companyId
-    useEffect(() => {
-        fetchVerificationHistory();
-    }, [companyId]);
-
-    const fetchVerificationHistory = async () => {
+    const fetchVerificationHistory = useCallback(async () => {
         if (!companyId) {
             setIsLoadingHistory(false);
             return;
@@ -52,7 +45,21 @@ function VerifyCompany() {
         } finally {
             setIsLoadingHistory(false);
         }
-    };
+    }, [companyId]);
+
+    // Tự động tải danh sách lịch sử khi có thông tin companyId
+    useEffect(() => {
+        let isActive = true;
+        Promise.resolve().then(() => {
+            if (isActive) {
+                return fetchVerificationHistory();
+            }
+            return undefined;
+        });
+        return () => {
+            isActive = false;
+        };
+    }, [fetchVerificationHistory]);
 
     // Cập nhật giá trị chuỗi văn bản khi người dùng nhập dữ liệu vào ô input
     const handleInputChange = (e) => {

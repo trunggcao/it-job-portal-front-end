@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import apiService from '../service/apiService';// Điều chỉnh đường dẫn chính xác của dự án bạn
 import { getApiErrorMessage } from '../utils/apiError';
 
 function RegisterPage() {
-    const navigate = useNavigate();
 
     // 1. STATE QUẢN LÝ DỮ LIỆU FORM (Khớp các trường với UserDTO ở backend)
     const [formData, setFormData] = useState({

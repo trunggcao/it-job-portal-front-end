@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import apiService from '../../service/apiService';
 import { useAuth } from '../../Auth/AuthContext';
 import { toast } from 'react-toastify';
@@ -41,19 +41,14 @@ export default function CandidateProfile() {
     // --- KIỂM TRA HỒ SƠ CÓ TRỐNG HAY KHÔNG ---
     const isProfileEmpty = !profile.title && (!profile.skills || profile.skills.length === 0);
 
-    // --- 2. EFFECT TẢI DỮ LIỆU BAN ĐẦU ---
-    useEffect(() => {
-        if (!authLoading && user?.id) {
-            fetchProfileData();
-            fetchAllSkills();
-        }
-    }, [user, authLoading]);
+    const userId = user?.id;
 
-    const fetchProfileData = async () => {
+    const fetchProfileData = useCallback(async () => {
+        if (!userId) return;
         try {
-            const response = await apiService.getCandidateProfile(user.id);
+            const response = await apiService.getCandidateProfile(userId);
             if (response && response.data) {
-                const projectResponse = await apiService.getCandidateProjectsByUserId(user.id);
+                const projectResponse = await apiService.getCandidateProjectsByUserId(userId);
                 setProfile({
                     ...response.data,
                     projects: projectResponse?.data || []
@@ -63,9 +58,9 @@ export default function CandidateProfile() {
             console.error("Lỗi khi lấy thông tin hồ sơ:", error);
             toast.warning('Không thể tải thông tin hồ sơ hoặc hồ sơ chưa được tạo.');
         }
-    };
+    }, [userId]);
 
-    const fetchAllSkills = async () => {
+    const fetchAllSkills = useCallback(async () => {
         try {
             const response = await apiService.getAllSkills();
             if (response && response.data) {
@@ -74,7 +69,22 @@ export default function CandidateProfile() {
         } catch (error) {
             console.error("Lỗi khi tải danh sách kỹ năng:", error);
         }
-    };
+    }, []);
+
+    // --- 2. EFFECT TẢI DỮ LIỆU BAN ĐẦU ---
+    useEffect(() => {
+        if (authLoading || !userId) return undefined;
+        let isActive = true;
+        Promise.resolve().then(() => {
+            if (isActive) {
+                fetchProfileData();
+                fetchAllSkills();
+            }
+        });
+        return () => {
+            isActive = false;
+        };
+    }, [userId, authLoading, fetchProfileData, fetchAllSkills]);
 
     // --- 3. EFFECT TÌM KIẾM SKILL ---
     useEffect(() => {
@@ -95,7 +105,7 @@ export default function CandidateProfile() {
         }, 300);
 
         return () => clearTimeout(delayDebounceFn);
-    }, [skillSearchQuery, user, authLoading]);
+    }, [skillSearchQuery, user, authLoading, fetchAllSkills]);
 
     // --- LOGIC XỬ LÝ PROFILE ---
     const handleOpenEditProfile = () => {

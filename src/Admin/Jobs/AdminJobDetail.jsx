@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import apiService from '../../service/apiService';
@@ -12,7 +12,7 @@ function AdminJobDetail() {
     const [showRejectInput, setShowRejectInput] = useState(false);
     const [rejectReason, setRejectReason] = useState('');
 
-    const fetchJobDetail = async () => {
+    const fetchJobDetail = useCallback(async () => {
         try {
             setLoading(true);
             const response = await apiService.getJobById(id);
@@ -22,11 +22,21 @@ function AdminJobDetail() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [id]);
 
     useEffect(() => {
-        if (id) fetchJobDetail();
-    }, [id]);
+        if (!id) return undefined;
+        let isActive = true;
+        Promise.resolve().then(() => {
+            if (isActive) {
+                return fetchJobDetail();
+            }
+            return undefined;
+        });
+        return () => {
+            isActive = false;
+        };
+    }, [id, fetchJobDetail]);
 
     const handleApprove = async () => {
         if (!window.confirm(`Duyệt tin tuyển dụng "${job?.name}"?`)) return;

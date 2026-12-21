@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate, Navigate } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import apiService from '../../service/apiService';
 import { formatDateTime } from '../../utils/dateTime';
@@ -23,7 +23,7 @@ function AdminDetailCompanyVerification() {
     };
 
     // --- Hàm tải chi tiết hồ sơ và lịch sử từ API ---
-    const fetchDetailData = async () => {
+    const fetchDetailData = useCallback(async () => {
         try {
             setLoading(true);
 
@@ -47,13 +47,21 @@ function AdminDetailCompanyVerification() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [id]);
 
     useEffect(() => {
-        if (id) {
-            fetchDetailData();
-        }
-    }, [id]);
+        if (!id) return undefined;
+        let isActive = true;
+        Promise.resolve().then(() => {
+            if (isActive) {
+                return fetchDetailData();
+            }
+            return undefined;
+        });
+        return () => {
+            isActive = false;
+        };
+    }, [id, fetchDetailData]);
 
     // --- Hàm xử lý phê duyệt hồ sơ ---
     const handleApprove = async () => {

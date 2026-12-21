@@ -8,16 +8,16 @@ export default function PaymentSuccess() {
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
     const { setUser } = useAuth();
-    const [status, setStatus] = useState('PENDING');
+    const sessionId = searchParams.get('session_id');
+    const [status, setStatus] = useState(sessionId ? 'PENDING' : 'FAILED');
     const [payment, setPayment] = useState(null);
-    const [errorMessage, setErrorMessage] = useState('');
+    const [errorMessage, setErrorMessage] = useState(
+        sessionId ? '' : 'Không tìm thấy mã phiên thanh toán.'
+    );
     const pollCount = useRef(0);
 
     useEffect(() => {
-        const sessionId = searchParams.get('session_id');
         if (!sessionId) {
-            setStatus('FAILED');
-            setErrorMessage('Không tìm thấy mã phiên thanh toán.');
             return undefined;
         }
 
@@ -69,7 +69,7 @@ export default function PaymentSuccess() {
             isCancelled = true;
             if (timeoutId) window.clearTimeout(timeoutId);
         };
-    }, [searchParams, setUser]);
+    }, [sessionId, setUser]);
 
     const formatAmount = (amount, currency) => {
         if (amount == null) return '';

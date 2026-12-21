@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { toast } from 'react-toastify';
 import apiService from '../../service/apiService';
 import Pagination from '../../components/Pagination';
@@ -18,7 +18,7 @@ function AdminCompanyVerifications() {
     const [filterStatus, setFilterStatus] = useState('PENDING');
 
     // --- Hàm tải danh sách yêu cầu xác thực từ API ---
-    const fetchVerificationRequests = async () => {
+    const fetchVerificationRequests = useCallback(async () => {
         try {
             setLoading(true);
             const response = await apiService.getAllVerificationRequests({ page: currentPage, size: pageSize });
@@ -32,11 +32,20 @@ function AdminCompanyVerifications() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [currentPage]);
 
     useEffect(() => {
-        fetchVerificationRequests();
-    }, [currentPage]);
+        let isActive = true;
+        Promise.resolve().then(() => {
+            if (isActive) {
+                return fetchVerificationRequests();
+            }
+            return undefined;
+        });
+        return () => {
+            isActive = false;
+        };
+    }, [fetchVerificationRequests]);
 
     // --- HÀM XỬ LÝ MỞ TAB MỚI ---
     const handleOpenDetail = (id) => {
