@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import apiService from '../../service/apiService';
 import { useAuth } from '../../Auth/AuthContext';
@@ -6,6 +7,7 @@ import Pagination from '../../components/Pagination';
 import { getPageData } from '../../utils/pagination';
 
 function FindCandidate() {
+    const navigate = useNavigate();
     // Lấy thông tin user đăng nhập và trạng thái chờ xác thực từ Context
     const { user, setUser, loading: authLoading } = useAuth();
 
@@ -447,7 +449,7 @@ function FindCandidate() {
                                     {/* 1. NÚT XEM CV CHI TIẾT */}
                                     <button
                                         className="btn btn-outline-primary btn-sm px-3 fw-bold rounded-pill shadow-sm"
-                                        onClick={() => window.open(`/employer/candidate-cv/${cand.profileId}`, '_blank')}
+                                        onClick={() => navigate(`/employer/candidate-cv/${cand.profileId}`)}
                                     >
                                         <i className="bi bi-file-earmark-person me-1"></i>Xem CV chi tiết
                                     </button>

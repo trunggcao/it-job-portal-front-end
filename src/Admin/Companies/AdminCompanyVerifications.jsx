@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import apiService from '../../service/apiService';
 import Pagination from '../../components/Pagination';
@@ -6,6 +7,7 @@ import { getPageData } from '../../utils/pagination';
 import { formatDateTime } from '../../utils/dateTime';
 
 function AdminCompanyVerifications() {
+    const navigate = useNavigate();
     // === State quản lý dữ liệu gốc từ API ===
     const [requestsList, setRequestsList] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -47,10 +49,9 @@ function AdminCompanyVerifications() {
         };
     }, [fetchVerificationRequests]);
 
-    // --- HÀM XỬ LÝ MỞ TAB MỚI ---
+    // --- HÀM XỬ LÝ XEM CHI TIẾT ---
     const handleOpenDetail = (id) => {
-        const detailUrl = `/admin/companyverifications/${id}`;
-        window.open(detailUrl, '_blank', 'noopener,noreferrer');
+        navigate(`/admin/companyverifications/${id}`);
     };
 
     // Tính toán số lượng hồ sơ dựa vào dữ liệu thực tế

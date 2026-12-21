@@ -139,8 +139,8 @@ function AdminDetailCompanyVerification() {
                     <i className="bi bi-exclamation-triangle-fill fs-3 d-block mb-2"></i>
                     Không tìm thấy dữ liệu phù hợp hoặc hồ sơ không tồn tại.
                 </div>
-                <button className="btn btn-primary btn-sm px-4" onClick={() => window.close()}>
-                    Đóng Tab này
+                <button className="btn btn-primary btn-sm px-4" onClick={() => navigate('/admin/companyverifications')}>
+                    Quay lại danh sách
                 </button>
             </div>
         );
@@ -176,8 +176,8 @@ function AdminDetailCompanyVerification() {
                     <h4 className="fw-bold text-dark m-0">Chi tiết hồ sơ minh chứng</h4>
                     <span className="text-muted small">Mã số hồ sơ hệ thống: #{requestDetail.id}</span>
                 </div>
-                <button className="btn btn-outline-secondary btn-sm px-3 fw-medium" onClick={() => window.close()}>
-                    <i className="bi bi-x-lg me-1"></i>Đóng Tab
+                <button className="btn btn-outline-secondary btn-sm px-3 fw-medium" onClick={() => navigate('/admin/companyverifications')}>
+                    <i className="bi bi-arrow-left me-1"></i>Quay lại
                 </button>
             </div>
 
