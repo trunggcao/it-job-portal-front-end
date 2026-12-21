@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import apiService from '../service/apiService';
 import Pagination from '../components/Pagination';
 import { getPageData } from '../utils/pagination';
+import { formatDateTime } from '../utils/dateTime';
 
 function EmployerDashboard() {
     const [jobs, setJobs] = useState([]);
@@ -436,7 +437,7 @@ function EmployerDashboard() {
                                                 <tr key={res.id}>
                                                     <td className="fw-bold text-dark">{res.userFullName || res.userName}</td>
                                                     <td className="text-secondary">{res.userEmail || res.email}</td>
-                                                    <td className="text-muted">{res.createdAt}</td>
+                                                    <td className="text-muted">{formatDateTime(res.createdAt)}</td>
                                                     <td>
                                                         <span className={`badge px-2 py-1 ${res.status === 'PENDING'
                                                             ? 'bg-warning-subtle text-warning'

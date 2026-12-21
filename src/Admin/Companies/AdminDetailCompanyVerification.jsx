@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Navigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import apiService from '../../service/apiService';
+import { formatDateTime } from '../../utils/dateTime';
 
 function AdminDetailCompanyVerification() {
     const { id } = useParams(); // ID của bản ghi xác thực (verification request ID)
@@ -246,13 +247,9 @@ function AdminDetailCompanyVerification() {
                                     <strong>Người đại diện:</strong>
                                     <span className="text-dark fw-medium">{requestDetail.employerName || 'N/A'}</span>
                                 </div>
-                                <div className="mb-2.5 d-flex justify-content-between border-bottom pb-2 pt-1">
-                                    <strong>Email liên hệ:</strong>
-                                    <span className="text-primary fw-medium">{requestDetail.email}</span>
-                                </div>
                                 <div className="d-flex justify-content-between pt-1">
                                     <strong>Ngày gửi yêu cầu:</strong>
-                                    <span className="text-dark fw-medium">{requestDetail.createdAt}</span>
+                                    <span className="text-dark fw-medium">{formatDateTime(requestDetail.createdAt)}</span>
                                 </div>
                             </div>
 
@@ -390,7 +387,7 @@ function AdminDetailCompanyVerification() {
 
                                             {/* Cột ngày tạo */}
                                             <td className={isCurrentRecord ? "fw-bold text-dark" : ""}>
-                                                {hist.createdAt}
+                                                {formatDateTime(hist.createdAt)}
                                             </td>
 
                                             {/* Cột trạng thái */}

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import apiService from '../service/apiService';
 import Pagination from '../components/Pagination';
 import { getPageData } from '../utils/pagination';
+import { formatDate } from '../utils/dateTime';
 
 function UserProfilePage() {
     const [appliedJobs, setAppliedJobs] = useState([]);
@@ -126,7 +127,7 @@ function UserProfilePage() {
                                         </td>
                                         <td className="fw-medium text-secondary">{item.companyName || 'N/A'}</td>
                                         <td className="text-muted small">
-                                            {item.createdAt ? item.createdAt.substring(0, 10) : 'Vừa xong'}
+                                            {formatDate(item.createdAt) || 'Vừa xong'}
                                         </td>
                                         <td className="text-center">
                                             {renderStatusBadge(item.status)}

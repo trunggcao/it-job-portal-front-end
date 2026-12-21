@@ -3,6 +3,7 @@ import { toast } from 'react-toastify';
 import apiService from '../../service/apiService';
 import Pagination from '../../components/Pagination';
 import { getPageData } from '../../utils/pagination';
+import { formatDateTime } from '../../utils/dateTime';
 
 function AdminCompanyVerifications() {
     // === State quản lý dữ liệu gốc từ API ===
@@ -161,7 +162,6 @@ function AdminCompanyVerifications() {
                             <tr>
                                 <th style={{ width: '80px' }}>ID</th>
                                 <th>Tên doanh nghiệp</th>
-                                <th>Email liên hệ</th>
                                 <th>Thời gian yêu cầu</th>
                                 {filterStatus === 'ALL' && <th style={{ width: '130px' }}>Trạng thái</th>}
                                 <th style={{ width: '150px' }} className="text-center">Hành động</th>
@@ -170,14 +170,14 @@ function AdminCompanyVerifications() {
                         <tbody>
                             {loading ? (
                                 <tr>
-                                    <td colSpan={filterStatus === 'ALL' || filterStatus === 'REJECTED' ? "6" : "5"} className="text-center py-4 text-secondary">
+                                    <td colSpan={filterStatus === 'ALL' || filterStatus === 'REJECTED' ? "5" : "4"} className="text-center py-4 text-secondary">
                                         <div className="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
                                         Đang tải dữ liệu hồ sơ từ hệ thống...
                                     </td>
                                 </tr>
                             ) : filteredRequests.length === 0 ? (
                                 <tr>
-                                    <td colSpan={filterStatus === 'ALL' || filterStatus === 'REJECTED' ? "6" : "5"} className="text-center py-4 text-muted">
+                                    <td colSpan={filterStatus === 'ALL' || filterStatus === 'REJECTED' ? "5" : "4"} className="text-center py-4 text-muted">
                                         Không tìm thấy yêu cầu xác thực nào trong phân mục này.
                                     </td>
                                 </tr>
@@ -188,8 +188,7 @@ function AdminCompanyVerifications() {
                                         <td>
                                             <div className="fw-semibold text-dark">{req.companyName || req.company?.name}</div>
                                         </td>
-                                        <td className="text-secondary small">{req.email || req.company?.email}</td>
-                                        <td className="text-secondary small">{req.createdAt}</td>
+                                        <td className="text-secondary small">{formatDateTime(req.createdAt)}</td>
 
                                         {filterStatus === 'ALL' && (
                                             <td>

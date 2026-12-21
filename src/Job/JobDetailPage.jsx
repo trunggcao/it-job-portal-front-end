@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import apiService from '../service/apiService';
+import { formatDateTime } from '../utils/dateTime';
 import "./job.css"
 
 function JobDetailPage() {
@@ -190,7 +191,7 @@ function JobDetailPage() {
                             <div className="d-flex flex-wrap gap-4 text-secondary small fw-medium">
                                 <span><i className="bi bi-building me-1 text-primary"></i> {job.companyName || "Công ty công nghệ"}</span>
                                 <span><i className="bi bi-geo-alt me-1 text-primary"></i> {job.location}</span>
-                                <span><i className="bi bi-calendar-event me-1 text-primary"></i> Đăng {job.createdAt || "gần đây"}</span>
+                                <span><i className="bi bi-calendar-event me-1 text-primary"></i> Đăng {formatDateTime(job.createdAt) || "gần đây"}</span>
                             </div>
                         </div>
                         <div className="col-lg-auto text-lg-end d-flex gap-2 w-100-mobile">

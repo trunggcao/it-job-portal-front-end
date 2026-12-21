@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import apiService from '../service/apiService';
 import { Link } from 'react-router-dom';
+import { formatDateTime } from '../utils/dateTime';
 import "./job.css"
 
 function JobListPage() {
@@ -222,7 +223,7 @@ function JobListPage() {
                                                 <div className="d-flex flex-wrap text-muted small mb-2">
                                                     <span className="me-3"><i className="bi bi-geo-alt me-1"></i> {job.location}</span>
                                                     <span className="me-3"><i className="bi bi-briefcase me-1"></i> {job.jobType || "Toàn thời gian"}</span>
-                                                    <span><i className="bi bi-clock me-1"></i> {job.createdAt || "Vừa xong"}</span>
+                                                    <span><i className="bi bi-clock me-1"></i> {formatDateTime(job.createdAt) || "Vừa xong"}</span>
                                                 </div>
 
                                                 {/* Hiển thị danh sách kỹ năng nếu Backend trả về mảng chuỗi kỹ năng */}

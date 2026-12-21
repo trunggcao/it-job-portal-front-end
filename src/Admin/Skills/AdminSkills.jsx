@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import apiService from '../../service/apiService';
 import { toast } from 'react-toastify';
 import { getApiErrorMessage } from '../../utils/apiError';
+import { formatDateTime } from '../../utils/dateTime';
 
 function AdminSkills() {
     // === Các State quản lý dữ liệu ===
@@ -153,21 +154,20 @@ function AdminSkills() {
                                 <th style={{ width: '80px' }}>ID</th>
                                 <th style={{ width: '180px' }}>Tên kỹ năng</th>
                                 <th>Ngày tạo</th>
-                                <th style={{ width: '220px' }}>Số lượng bài đăng dùng</th>
                                 <th style={{ width: '120px' }}>Hành động</th>
                             </tr>
                         </thead>
                         <tbody>
                             {loading ? (
                                 <tr>
-                                    <td colSpan="5" className="text-center py-4 text-secondary">
+                                    <td colSpan="4" className="text-center py-4 text-secondary">
                                         <div className="spinner-border spinner-border-sm text-success me-2" role="status"></div>
                                         Đang tải dữ liệu từ API hệ thống...
                                     </td>
                                 </tr>
                             ) : skillsList.length === 0 ? (
                                 <tr>
-                                    <td colSpan="5" className="text-center py-4 text-muted">
+                                    <td colSpan="4" className="text-center py-4 text-muted">
                                         Không tìm thấy dữ liệu kỹ năng nào trên hệ thống.
                                     </td>
                                 </tr>
@@ -180,8 +180,7 @@ function AdminSkills() {
                                                 {skill.name}
                                             </span>
                                         </td>
-                                        <td className="text-secondary small">{skill.createAt || 'Chưa rõ'}</td>
-                                        <td>{skill.usage || '0 bài đăng'}</td>
+                                        <td className="text-secondary small">{formatDateTime(skill.createAt)}</td>
                                         <td>
                                             {/* NÚT SỬA: Gọi hàm truyền nguyên object skill đang chọn vào */}
                                             <button

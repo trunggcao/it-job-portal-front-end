@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import apiService from '../../service/apiService';
 import { toast } from 'react-toastify';
+import { formatDateTime } from '../../utils/dateTime';
 
 function AdminJobs() {
     // === Các State Quản Lý Dữ Liệu ===
@@ -230,7 +231,7 @@ function AdminJobs() {
                                                     </span>
                                                 )}
                                             </td>
-                                            <td>{job.createdAt}</td>
+                                            <td>{formatDateTime(job.createdAt)}</td>
                                             <td className="text-end">
                                                 <Link
                                                     to={`/admin/jobs/${job.id}`}

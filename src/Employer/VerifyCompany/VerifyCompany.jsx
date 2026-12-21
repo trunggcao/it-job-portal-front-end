@@ -6,6 +6,7 @@ import 'react-toastify/dist/ReactToastify.css';
 
 import apiService from '../../service/apiService';
 import { useAuth } from '../../Auth/AuthContext';
+import { formatDateTime } from '../../utils/dateTime';
 
 function VerifyCompany() {
     // Trạng thái kiểm soát giao diện (Giao diện Danh sách hoặc Giao diện Form điền)
@@ -162,19 +163,6 @@ function VerifyCompany() {
             default:
                 return <span className="badge bg-warning-subtle text-warning border border-warning-subtle px-2.5 py-1.5 rounded">Chờ phê duyệt</span>;
         }
-    };
-
-    // Hàm định dạng ngày tháng sang tiếng Việt
-    const formatDateTime = (isoString) => {
-        if (!isoString) return "";
-        const date = new Date(isoString);
-        return date.toLocaleString('vi-VN', {
-            hour: '2-digit',
-            minute: '2-digit',
-            day: '2-digit',
-            month: '2-digit',
-            year: 'numeric'
-        });
     };
 
     return (
