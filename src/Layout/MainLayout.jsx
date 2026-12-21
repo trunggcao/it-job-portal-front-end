@@ -35,7 +35,7 @@ function MainLayout() {
 
             <nav className="navbar navbar-expand-lg navbar-light bg-white sticky-top shadow-sm">
                 <div className="container">
-                    <Link className="navbar-brand fw-bold text-primary fs-3" to="/jobs">
+                    <Link className="navbar-brand fw-bold text-primary fs-3" to="/">
                         <i className="bi bi-briefcase-fill me-2"></i>IT JobPortal
                     </Link>
                     <button
@@ -53,7 +53,7 @@ function MainLayout() {
                     <div className="collapse navbar-collapse" id="navbarNav">
                         <ul className="navbar-nav mx-auto fw-medium">
                             <li className="nav-item">
-                                <Link className="nav-link" to="/jobs">Trang chủ</Link>
+                                <Link className="nav-link" to="/">Trang chủ</Link>
                             </li>
                             <li className="nav-item">
                                 <Link className="nav-link" to="/jobs">Việc làm</Link>

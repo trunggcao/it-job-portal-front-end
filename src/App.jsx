@@ -36,6 +36,7 @@ import PaymentSuccess from './Payment/PaymentSuccess';
 import PaymentCancel from './Payment/PaymentCancel';
 import AdminPaymenPackages from './Admin/Payment/AdminPaymenPackages';
 import AdminPaymentTransactions from './Admin/Payment/AdminPaymentTransactions';
+import HomePage from './Home/HomePage';
 
 // Component bọc bảo vệ Route phân quyền
 const EmployerRoute = ({ children }) => {
@@ -67,8 +68,8 @@ function App() {
         {/* Cấu hình MainLayout bọc xung quanh các trang */}
         <Route element={<MainLayout />}>
 
-          {/* Tự động chuyển hướng từ trang chủ "/" sang "/jobs" */}
-          <Route path="/" element={<Navigate to="/jobs" replace />} />
+          {/* Trang chủ */}
+          <Route path="/" element={<HomePage />} />
 
           {/* Trang danh sách việc làm */}
           <Route path="/jobs" element={<JobListPage />} />

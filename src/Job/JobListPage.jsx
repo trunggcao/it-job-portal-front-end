@@ -1,10 +1,13 @@
 import { useState, useEffect } from 'react';
 import apiService from '../service/apiService';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { formatDateTime, formatJobType } from '../utils/dateTime';
 import "./job.css"
 
 function JobListPage() {
+    const [searchParams] = useSearchParams();
+    const initialName = searchParams.get('name') || '';
+    const initialLocation = searchParams.get('location') || null;
     // 1. KHAI BÁO CÁC STATE ĐỂ QUẢN LÝ DỮ LIỆU
     const [jobs, setJobs] = useState([]);          // Lưu danh sách công việc từ Backend
     const [loading, setLoading] = useState(true);    // Trạng thái đang tải dữ liệu
@@ -12,10 +15,10 @@ function JobListPage() {
     const [currentPage, setCurrentPage] = useState(0);
     const [totalPages, setTotalPages] = useState(0);
     const [totalElements, setTotalElements] = useState(0);
-    const [searchName, setSearchName] = useState("");
+    const [searchName, setSearchName] = useState(initialName);
     const [filters, setFilters] = useState({
-        name: "",
-        location: null,
+        name: initialName,
+        location: initialLocation,
         level: "",
         typeJob: "",
     });
