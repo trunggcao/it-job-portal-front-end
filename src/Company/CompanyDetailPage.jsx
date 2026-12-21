@@ -112,7 +112,7 @@ function CompanyDetailPage() {
                                 <li className="nav-item" role="presentation">
                                     <button className="nav-link" id="jobs-tab" data-bs-toggle="tab" data-bs-target="#jobs-content"
                                         type="button" role="tab" aria-controls="jobs-content" aria-selected="false">
-                                        <i className="bi bi-briefcase me-1.5"></i>Tuyển dụng ({activeJobs.length})
+                                        <i className="bi bi-briefcase me-1.5"></i>Tuyển dụng ({company.activeJobCount ?? activeJobs.length})
                                     </button>
                                 </li>
                             </ul>

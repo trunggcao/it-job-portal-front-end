@@ -167,8 +167,8 @@ function CompanyListPage() {
                                     </div>
 
                                     <div className="border-top pt-3 mt-2 d-flex justify-content-between align-items-center">
-                                        <span className={`badge rounded-pill fw-medium small ${company.activeJobsCount > 0 ? 'bg-primary-subtle text-primary' : 'bg-secondary-subtle text-secondary'}`}>
-                                            {company.activeJobsCount || 0} việc làm đang tuyển
+                                        <span className={`badge rounded-pill fw-medium small ${(company.activeJobCount ?? 0) > 0 ? 'bg-primary-subtle text-primary' : 'bg-secondary-subtle text-secondary'}`}>
+                                            {company.activeJobCount ?? 0} việc làm đang tuyển
                                         </span>
                                         <a href={`/companies/${company.id}`} className="btn btn-outline-primary btn-sm px-3 fw-semibold">
                                             Chi tiết

@@ -209,7 +209,7 @@ function HomePage() {
                                         <div>
                                             <h3>{company.companyName || 'Công ty công nghệ'}</h3>
                                             <p><i className="bi bi-geo-alt me-1"></i>{company.address || 'Chưa cập nhật địa chỉ'}</p>
-                                            <span>{company.activeJobsCount || 0} việc làm đang tuyển</span>
+                                            <span>{company.activeJobCount ?? 0} việc làm đang tuyển</span>
                                         </div>
                                     </Link>
                                 </div>
