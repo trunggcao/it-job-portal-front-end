@@ -1,29 +1,24 @@
 # Context Diagram — IT Job Portal
 
-Sơ đồ ngữ cảnh (System Context Diagram) mô tả ranh giới hệ thống **IT Job Portal** cùng các tác nhân người dùng (Actors) và các hệ thống bên ngoài (External Systems) tương tác với hệ thống.
+Sơ đồ ngữ cảnh (System Context Diagram) mô tả ranh giới hệ thống **IT Job Portal** cùng các tác nhân người dùng (Actors) ở bên trái và hệ thống trung tâm cùng các dịch vụ bên ngoài (External Systems) ở bên phải.
 
 ```mermaid
 flowchart LR
-    Candidate[Ứng viên<br/>Candidate]
-    Employer[Nhà tuyển dụng<br/>Employer]
-    Admin[Quản trị viên<br/>Admin]
-    Stripe[Cổng thanh toán<br/>Stripe]
-    ExternalSvc[Dịch vụ Email /<br/>Lưu trữ tệp]
+    Candidate["Ứng viên (Candidate)"]
+    Employer["Nhà tuyển dụng (Employer)"]
+    Admin["Quản trị viên (Admin)"]
 
-    System((Hệ thống Tuyển dụng<br/>IT Job Portal))
+    System(("Hệ thống IT Job Portal"))
 
-    Candidate -->|Thông tin tài khoản, hồ sơ, CV, đơn ứng tuyển| System
-    System -->|Danh sách việc làm, trạng thái ứng tuyển, thông báo| Candidate
+    Stripe["Cổng thanh toán Stripe"]
+    Cloudinary["Lưu trữ tệp Cloudinary"]
+    EmailSvc["Dịch vụ Email (Gmail SMTP)"]
 
-    Employer -->|Tin tuyển dụng, hồ sơ xác thực công ty, yêu cầu mua gói| System
-    System -->|Danh sách CV ứng viên, kết quả xác thực, thông báo real-time| Employer
+    Candidate <-->|"Gửi: Hồ sơ, dự án, CV PDF / Nhận: Việc làm, Blog, liên hệ, thông báo"| System
+    Employer <-->|"Gửi: Công ty, xác thực, tin, mở khóa, mua điểm / Nhận: CV PDF, kết quả, thông báo"| System
+    Admin <-->|"Gửi: Duyệt công ty, duyệt tin, Blog, kỹ năng, gói / Nhận: Chờ duyệt, giao dịch"| System
 
-    Admin -->|Quyết định duyệt/từ chối công ty, quản trị hệ thống| System
-    System -->|Danh sách chờ duyệt, dữ liệu quản trị & thống kê| Admin
-
-    System -->|Yêu cầu phiên thanh toán| Stripe
-    Stripe -->|Sự kiện thanh toán / Webhook| System
-
-    System -->|Yêu cầu gửi mail / tải lên tệp| ExternalSvc
-    ExternalSvc -->|Trạng thái gửi / đường dẫn tệp| System
+    System <-->|"Yêu cầu Checkout & tra cứu / Webhook & kết quả thanh toán"| Stripe
+    System <-->|"Upload & tải logo, giấy phép, CV PDF / URL & dữ liệu tệp"| Cloudinary
+    System <-->|"Gửi mail kích hoạt, ứng tuyển, liên hệ / Trạng thái gửi"| EmailSvc
 ```
