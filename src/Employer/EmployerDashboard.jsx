@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import apiService from '../service/apiService';
+import Pagination from '../components/Pagination';
+import { getPageData } from '../utils/pagination';
 
 function EmployerDashboard() {
     const [jobs, setJobs] = useState([]);
@@ -18,6 +20,9 @@ function EmployerDashboard() {
     const [downloadingResumeId, setDownloadingResumeId] = useState(null);
     const [resumeDownloadError, setResumeDownloadError] = useState(null);
     const [closingJobId, setClosingJobId] = useState(null);
+    const [resumeCurrentPage, setResumeCurrentPage] = useState(0);
+    const [resumeTotalPages, setResumeTotalPages] = useState(0);
+    const resumePageSize = 10;
 
     useEffect(() => {
         const fetchDashboardData = async () => {
@@ -56,20 +61,28 @@ function EmployerDashboard() {
     const totalResumes = jobs.reduce((sum, job) => sum + (job.resumesCount || 0), 0);
     const pendingResumes = jobs.length > 0 ? jobs.reduce((sum, job) => sum + (job.pendingResumesCount || 0), 0) : 0;
 
+    const fetchJobResumes = async (jobId, page = resumeCurrentPage) => {
+        setLoadingResumes(true);
+        try {
+            const response = await apiService.getResumesByJobId(jobId, { page, size: resumePageSize });
+            const pageData = getPageData(response);
+            setCurrentResumes(pageData.content);
+            setResumeTotalPages(pageData.totalPages);
+        } catch (err) {
+            console.error(`Lỗi khi lấy danh sách CV của job #${jobId}:`, err);
+            setCurrentResumes([]);
+            setResumeTotalPages(0);
+        } finally {
+            setLoadingResumes(false);
+        }
+    };
+
     const handleViewResumes = async (job) => {
         setSelectedJob(job);
         setCurrentResumes([]);
         setResumeDownloadError(null);
-        setLoadingResumes(true);
-
-        try {
-            const response = await apiService.getResumesByJobId(job.id);
-            setCurrentResumes(response.data || response);
-        } catch (err) {
-            console.error(`Lỗi khi lấy danh sách CV của job #${job.id}:`, err);
-        } finally {
-            setLoadingResumes(false);
-        }
+        setResumeCurrentPage(0);
+        await fetchJobResumes(job.id, 0);
     };
 
     const handleCloseJob = async (job) => {
@@ -137,9 +150,14 @@ function EmployerDashboard() {
 
             if (jobId) {
                 try {
-                    const latestResumesResponse = await apiService.getResumesByJobId(jobId);
-                    const latestResumes = latestResumesResponse.data || latestResumesResponse;
+                    const latestResumesResponse = await apiService.getResumesByJobId(jobId, {
+                        page: resumeCurrentPage,
+                        size: resumePageSize
+                    });
+                    const latestPage = getPageData(latestResumesResponse);
+                    const latestResumes = latestPage.content;
                     setCurrentResumes(latestResumes);
+                    setResumeTotalPages(latestPage.totalPages);
                     statusChanged = resume.status === 'PENDING'
                         && latestResumes.some((item) => item.id === resume.id && item.status === 'REVIEWING');
                 } catch (refreshError) {
@@ -466,6 +484,19 @@ function EmployerDashboard() {
                                     </table>
                                 </div>
                             )}
+                        </div>
+                        <div className="px-4 pb-3">
+                            <Pagination
+                                currentPage={resumeCurrentPage}
+                                totalPages={resumeTotalPages}
+                                onPageChange={(page) => {
+                                    setResumeCurrentPage(page);
+                                    if (selectedJob) {
+                                        void fetchJobResumes(selectedJob.id, page);
+                                    }
+                                }}
+                                loading={loadingResumes}
+                            />
                         </div>
 
                         <div className="modal-footer bg-light border-0">

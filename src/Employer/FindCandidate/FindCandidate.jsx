@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import apiService from '../../service/apiService';
 import { useAuth } from '../../Auth/AuthContext';
+import Pagination from '../../components/Pagination';
+import { getPageData } from '../../utils/pagination';
 
 function FindCandidate() {
     // Lấy thông tin user đăng nhập và trạng thái chờ xác thực từ Context
@@ -20,6 +22,10 @@ function FindCandidate() {
     // === State quản lý danh sách kết quả ứng viên và trạng thái loading ===
     const [candidates, setCandidates] = useState([]);
     const [loading, setLoading] = useState(false);
+    const [currentPage, setCurrentPage] = useState(0);
+    const [totalPages, setTotalPages] = useState(0);
+    const [totalElements, setTotalElements] = useState(0);
+    const pageSize = 10;
 
     // === State quản lý trạng thái loading riêng cho từng nút mở khóa (lưu theo profileId) ===
     const [unlockingIds, setUnlockingIds] = useState({});
@@ -44,7 +50,7 @@ function FindCandidate() {
         }
     };
 
-    const fetchCandidates = async () => {
+    const fetchCandidates = async (page = currentPage) => {
         // Nếu thông tin user chưa tồn tại hoặc không có ID, không gọi API
         if (!user || !user.id) return;
 
@@ -54,14 +60,16 @@ function FindCandidate() {
                 employerId: user.id,
                 title: searchFilters.title.trim() || null,
                 minYearsOfExperience: searchFilters.minYearsOfExperience ? parseInt(searchFilters.minYearsOfExperience) : null,
-                skillIds: searchFilters.skillIds.length > 0 ? searchFilters.skillIds.join(',') : null
+                skillIds: searchFilters.skillIds.length > 0 ? searchFilters.skillIds.join(',') : null,
+                page,
+                size: pageSize
             };
 
             const response = await apiService.findCandidates(params);
-
-            if (response && response.data) {
-                setCandidates(response.data);
-            }
+            const pageData = getPageData(response);
+            setCandidates(pageData.content);
+            setTotalPages(pageData.totalPages);
+            setTotalElements(pageData.totalElements);
         } catch (error) {
             console.error("Lỗi khi tìm kiếm ứng viên:", error);
             toast.error("Không thể kết nối hệ thống dữ liệu ứng viên!");
@@ -122,11 +130,14 @@ function FindCandidate() {
     useEffect(() => {
         void (async () => {
             await fetchSystemSkills();
-            if (!authLoading && user?.id) {
-                await fetchCandidates();
-            }
         })();
     }, [user?.id, authLoading]);
+
+    useEffect(() => {
+        if (!authLoading && user?.id) {
+            void fetchCandidates(currentPage);
+        }
+    }, [currentPage, user?.id, authLoading]);
 
     // --- Xử lý thay đổi dữ liệu các ô nhập Text / Number ---
     const handleInputChange = (e) => {
@@ -151,7 +162,10 @@ function FindCandidate() {
         setSearchFilters({ title: '', minYearsOfExperience: '', skillIds: [] });
         // Trì hoãn một chút để state kịp clear, sau đó tải lại toàn bộ ứng viên công khai
         setTimeout(() => {
-            if (user?.id) fetchCandidates();
+            if (user?.id) {
+                setCurrentPage(0);
+                fetchCandidates(0);
+            }
         }, 50);
     };
 
@@ -203,7 +217,8 @@ function FindCandidate() {
     // --- Hàm kích hoạt tìm kiếm khi nhấn submit Form ---
     const handleSearchSubmit = (e) => {
         e.preventDefault();
-        fetchCandidates();
+        setCurrentPage(0);
+        fetchCandidates(0);
     };
 
     // === GIAO DIỆN CHỜ XÁC THỰC TÀI KHOẢN===
@@ -355,7 +370,7 @@ function FindCandidate() {
             {/* SỐ LƯỢNG KẾT QUẢ TÌM THẤY */}
             <div className="mb-2 d-flex justify-content-between align-items-center">
                 <span className="text-muted small fw-medium">
-                    Tìm thấy <strong className="text-dark">{candidates.length}</strong> ứng viên tương thích dữ liệu
+                    Tìm thấy <strong className="text-dark">{totalElements}</strong> ứng viên tương thích dữ liệu
                 </span>
             </div>
 
@@ -457,6 +472,12 @@ function FindCandidate() {
                     ))}
                 </div>
             )}
+            <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+                loading={loading}
+            />
             {contactModal && (
                 <div
                     className="modal fade show d-block"

@@ -1,11 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import apiService from '../service/apiService';
+import Pagination from '../components/Pagination';
+import { getPageData } from '../utils/pagination';
 
 function UserProfilePage() {
     const [appliedJobs, setAppliedJobs] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [currentPage, setCurrentPage] = useState(0);
+    const [totalPages, setTotalPages] = useState(0);
+    const [totalElements, setTotalElements] = useState(0);
+    const pageSize = 10;
 
     useEffect(() => {
         const fetchAppliedJobs = async () => {
@@ -13,16 +19,11 @@ function UserProfilePage() {
                 setLoading(true);
                 setError(null);
 
-                const response = await apiService.getMyAppliedJobs();
-                const data = response?.data ?? response;
-
-                if (Array.isArray(data)) {
-                    setAppliedJobs(data);
-                } else if (Array.isArray(data?.content)) {
-                    setAppliedJobs(data.content);
-                } else {
-                    setAppliedJobs([]);
-                }
+                const response = await apiService.getMyAppliedJobs({ page: currentPage, size: pageSize });
+                const pageData = getPageData(response);
+                setAppliedJobs(pageData.content);
+                setTotalPages(pageData.totalPages);
+                setTotalElements(pageData.totalElements);
             } catch (err) {
                 console.error('Lỗi kết nối API:', err);
                 setError('Không thể kết nối đến máy chủ hoặc phiên đăng nhập đã hết hạn.');
@@ -32,7 +33,7 @@ function UserProfilePage() {
         };
 
         fetchAppliedJobs();
-    }, []);
+    }, [currentPage]);
 
     const renderStatusBadge = (status) => {
         switch (status) {
@@ -93,7 +94,7 @@ function UserProfilePage() {
                         Danh sách việc làm đã ứng tuyển
                     </h5>
                     <span className="badge bg-primary rounded-pill px-3 py-2">
-                        Hồ sơ đã nộp: {appliedJobs.length}
+                        Hồ sơ đã nộp: {totalElements}
                     </span>
                 </div>
 
@@ -145,6 +146,12 @@ function UserProfilePage() {
                         </table>
                     </div>
                 )}
+                <Pagination
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    onPageChange={setCurrentPage}
+                    loading={loading}
+                />
             </div>
         </div>
     );

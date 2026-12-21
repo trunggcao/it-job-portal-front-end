@@ -1,11 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import apiService from '../../service/apiService';
+import Pagination from '../../components/Pagination';
+import { getPageData } from '../../utils/pagination';
 
 function AdminCompanyVerifications() {
     // === State quản lý dữ liệu gốc từ API ===
     const [requestsList, setRequestsList] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [currentPage, setCurrentPage] = useState(0);
+    const [totalPages, setTotalPages] = useState(0);
+    const [totalElements, setTotalElements] = useState(0);
+    const pageSize = 10;
 
     // Mặc định ban đầu chọn tab 'PENDING'
     const [filterStatus, setFilterStatus] = useState('PENDING');
@@ -14,9 +20,11 @@ function AdminCompanyVerifications() {
     const fetchVerificationRequests = async () => {
         try {
             setLoading(true);
-            const response = await apiService.getAllVerificationRequests();
-            const data = response.data || response;
-            setRequestsList(Array.isArray(data) ? data : []);
+            const response = await apiService.getAllVerificationRequests({ page: currentPage, size: pageSize });
+            const pageData = getPageData(response);
+            setRequestsList(pageData.content);
+            setTotalPages(pageData.totalPages);
+            setTotalElements(pageData.totalElements);
         } catch (error) {
             console.error("Lỗi khi tải danh sách xác thực:", error);
             toast.error("Không thể lấy danh sách yêu cầu từ hệ thống!");
@@ -27,7 +35,7 @@ function AdminCompanyVerifications() {
 
     useEffect(() => {
         fetchVerificationRequests();
-    }, []);
+    }, [currentPage]);
 
     // --- HÀM XỬ LÝ MỞ TAB MỚI ---
     const handleOpenDetail = (id) => {
@@ -37,7 +45,7 @@ function AdminCompanyVerifications() {
 
     // Tính toán số lượng hồ sơ dựa vào dữ liệu thực tế
     const countByStatus = (status) => {
-        if (status === 'ALL') return requestsList.length;
+        if (status === 'ALL') return totalElements;
         return requestsList.filter(req => req.status === status).length;
     };
 
@@ -143,7 +151,7 @@ function AdminCompanyVerifications() {
                         }
                     </h5>
                     <span className="badge bg-light text-secondary border px-3 py-2 fw-medium">
-                        Số lượng: {filteredRequests.length} hồ sơ
+                        Số lượng: {filterStatus === 'ALL' ? totalElements : filteredRequests.length} hồ sơ
                     </span>
                 </div>
 
@@ -206,6 +214,12 @@ function AdminCompanyVerifications() {
                         </tbody>
                     </table>
                 </div>
+                <Pagination
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    onPageChange={setCurrentPage}
+                    loading={loading}
+                />
             </div>
         </div>
     );

@@ -72,8 +72,8 @@ const apiService = {
     getMyProfile: () => {
         return axiosClient.get('/me');
     },
-    getMyAppliedJobs: () => {
-        return axiosClient.get('/candidate/resumes/my-apply');
+    getMyAppliedJobs: (params = {}) => {
+        return axiosClient.get('/candidate/resumes/my-apply', { params });
     },
 
     // REcruiter API
@@ -89,8 +89,8 @@ const apiService = {
     getReceivedCandidateContacts: (params = {}) => {
         return axiosClient.get('/contacts/received', { params });
     },
-    getResumesByJobId: (jobId) => {
-        return axiosClient.get(`/recruiter/resumes/jobs/${jobId}`);
+    getResumesByJobId: (jobId, params = {}) => {
+        return axiosClient.get(`/recruiter/resumes/jobs/${jobId}`, { params });
     },
     downloadResume: (resumeId) => {
         return axiosClient.get(`/recruiter/resumes/${resumeId}/download`, {
@@ -134,8 +134,8 @@ const apiService = {
             headers: { 'Content-Type': 'multipart/form-data' }
         });
     },
-    getAllVerificationRequests: () => {
-        return axiosClient.get('/verifications/admin');
+    getAllVerificationRequests: (params = {}) => {
+        return axiosClient.get('/verifications/admin', { params });
     },
     getVerificationRequestById: (id) => {
         return axiosClient.get(`/verifications/${id}`);
