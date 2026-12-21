@@ -32,3 +32,14 @@ export function formatDate(value) {
     const pad = (number) => String(number).padStart(2, '0');
     return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
 }
+
+export function formatJobType(typeJob) {
+    const jobTypes = {
+        FULL_TIME: 'Toàn thời gian',
+        PART_TIME: 'Bán thời gian',
+        REMOTE: 'Làm việc từ xa',
+        HYBRID: 'Kết hợp'
+    };
+
+    return jobTypes[String(typeJob || '').toUpperCase()] || 'Chưa xác định';
+}

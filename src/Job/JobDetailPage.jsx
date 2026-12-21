@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import apiService from '../service/apiService';
-import { formatDateTime } from '../utils/dateTime';
+import { formatDateTime, formatJobType } from '../utils/dateTime';
 import "./job.css"
 
 function JobDetailPage() {
@@ -195,7 +195,6 @@ function JobDetailPage() {
                             </div>
                         </div>
                         <div className="col-lg-auto text-lg-end d-flex gap-2 w-100-mobile">
-                            <button className="btn btn-outline-secondary px-3 py-2 fw-medium"><i className="bi bi-heart"></i> Lưu việc làm</button>
                             {isJobClosed ? (
                                 <button type="button" className="btn btn-secondary px-4 py-2 fw-medium" disabled>
                                     <i className="bi bi-x-circle me-1"></i> Đã đóng
@@ -220,6 +219,26 @@ function JobDetailPage() {
                     <div className="col-lg-8">
                         <div className="card p-4 border-0 shadow-sm mb-4 bg-white">
                             <h4 className="fw-bold text-dark mb-4 border-start border-primary border-4 ps-2">Chi tiết tin tuyển dụng</h4>
+
+                            <div className="mb-4">
+                                <h5 className="fw-bold text-dark fs-6">
+                                    <i className="bi bi-stack me-2 text-primary"></i>Các kỹ năng yêu cầu
+                                </h5>
+                                {job.skills && job.skills.length > 0 ? (
+                                    <div className="d-flex flex-wrap gap-2 ps-1 mt-2">
+                                        {job.skills.map((skill, index) => (
+                                            <span
+                                                className="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 fw-medium"
+                                                key={skill.id || skill.name || index}
+                                            >
+                                                {skill.name || skill}
+                                            </span>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="text-secondary small ps-1 mt-2">Chưa có thông tin kỹ năng yêu cầu.</div>
+                                )}
+                            </div>
 
                             <div className="mb-4">
                                 <h5 className="fw-bold text-dark fs-6"><i className="bi bi-journal-text me-2 text-primary"></i>Mô tả công việc</h5>
@@ -266,7 +285,7 @@ function JobDetailPage() {
                                     <div className="fs-4 text-primary me-3"><i className="bi bi-briefcase"></i></div>
                                     <div>
                                         <span className="text-muted small d-block">Loại công việc</span>
-                                        <span className="fw-medium text-dark">{job.typeJob || "Chưa xác định"}</span>
+                                        <span className="fw-medium text-dark">{formatJobType(job.typeJob)}</span>
                                     </div>
                                 </div>
                                 <div className="d-flex align-items-start mb-3">

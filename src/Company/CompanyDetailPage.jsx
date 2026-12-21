@@ -91,11 +91,6 @@ function CompanyDetailPage() {
                                 </span>
                             </div>
                         </div>
-                        <div className="col-lg-auto text-lg-end w-100-mobile">
-                            <button className="btn btn-warning fw-bold px-4 py-2">
-                                <i className="bi bi-plus-lg me-1"></i> Theo dõi công ty
-                            </button>
-                        </div>
                     </div>
                 </div>
             </div>

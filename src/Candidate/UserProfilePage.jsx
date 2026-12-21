@@ -41,19 +41,31 @@ function UserProfilePage() {
             case 'PENDING':
                 return (
                     <span className="badge bg-warning text-dark px-2.5 py-1.5 rounded-pill fw-semibold small">
-                        <i className="bi bi-hourglass-split me-1"></i> Chờ duyệt
+                        Đã gửi
+                    </span>
+                );
+            case 'REVIEWING':
+                return (
+                    <span className="badge bg-primary px-2.5 py-1.5 rounded-pill fw-semibold small">
+                        Đã xem
                     </span>
                 );
             case 'APPROVED':
                 return (
                     <span className="badge bg-success px-2.5 py-1.5 rounded-pill fw-semibold small">
-                        <i className="bi bi-check-circle me-1"></i> Được nhận
+                        Đã duyệt
                     </span>
                 );
             case 'REJECTED':
                 return (
                     <span className="badge bg-danger px-2.5 py-1.5 rounded-pill fw-semibold small">
-                        <i className="bi bi-x-circle me-1"></i> Từ chối
+                        Từ chối
+                    </span>
+                );
+            case 'SUCCESS':
+                return (
+                    <span className="badge bg-success px-2.5 py-1.5 rounded-pill fw-semibold small">
+                        Thành công
                     </span>
                 );
             default:
@@ -88,7 +100,7 @@ function UserProfilePage() {
 
     return (
         <div className="container my-5 text-dark">
-            <div className="card border-0 shadow-sm p-4 bg-white rounded-3">
+            <div className="card border-0 shadow-sm p-3 bg-white rounded-3 mx-auto" style={{ maxWidth: '900px' }}>
                 <div className="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
                     <h5 className="fw-bold text-dark mb-0">
                         <i className="bi bi-folder-symlink-fill me-2 text-primary"></i>
@@ -106,11 +118,10 @@ function UserProfilePage() {
                     </div>
                 ) : (
                     <div className="table-responsive">
-                        <table className="table table-hover align-middle border-light small mb-0">
+                        <table className="table table-sm table-hover align-middle border-light small mb-0">
                             <thead className="table-light small fw-bold text-secondary text-uppercase">
                                 <tr>
                                     <th scope="col" className="ps-3">Vị trí ứng tuyển</th>
-                                    <th scope="col">Công ty</th>
                                     <th scope="col">Ngày nộp</th>
                                     <th scope="col" className="text-center">Trạng thái</th>
                                     <th scope="col" className="text-end pe-3">Hành động</th>
@@ -125,7 +136,6 @@ function UserProfilePage() {
                                             </span>
                                             <span className="text-muted small">Mã: #{item.id}</span>
                                         </td>
-                                        <td className="fw-medium text-secondary">{item.companyName || 'N/A'}</td>
                                         <td className="text-muted small">
                                             {formatDate(item.createdAt) || 'Vừa xong'}
                                         </td>
