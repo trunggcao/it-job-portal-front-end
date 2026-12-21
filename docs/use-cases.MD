@@ -85,16 +85,18 @@
 
 ### UC-05: Tạo công ty
 - **Actor**: Employer
-- **Mô tả**: Nhà tuyển dụng tạo hồ sơ công ty đại diện để chuẩn bị đăng tin tuyển dụng.
+- **Mô tả**: Nhà tuyển dụng tạo hồ sơ công ty đại diện (kèm tùy chọn upload ảnh logo) để chuẩn bị đăng tin tuyển dụng.
 
 **Acceptance Criteria:**
-- AC1: Hệ thống lưu thông tin công ty (tên công ty, website, mô tả, địa chỉ, logo) và gắn với Nhà tuyển dụng đang đăng nhập.
-- AC2: Công ty mới tạo có trạng thái chưa xác thực (`active = false`).
+- AC1: Hệ thống lưu thông tin công ty (tên công ty, website, mô tả, địa chỉ, `logoUrl`) và gắn với Nhà tuyển dụng đang đăng nhập.
+- AC2: Cho phép upload 1 file ảnh logo hợp lệ (`JPG`, `JPEG`, `PNG`, `WEBP`, `GIF`) lên dịch vụ lưu trữ hoặc bỏ qua (khi đó `logoUrl` mang giá trị `null`).
+- AC3: Công ty mới tạo có trạng thái chưa xác thực (`active = false`).
 
 **Business Rules:**
 - BR1: Chỉ tài khoản có vai trò Nhà tuyển dụng mới được phép tạo công ty.
 - BR2: Mỗi Nhà tuyển dụng chỉ được sở hữu duy nhất một công ty.
 - BR3: Công ty mới tạo mặc định ở trạng thái chưa hoạt động/chưa xác thực cho đến khi được Quản trị viên phê duyệt.
+- BR4: Mỗi công ty chỉ lưu tối đa một ảnh đại diện (logo).
 
 ---
 
@@ -114,14 +116,15 @@
 
 ### UC-07: Xem danh sách & Chi tiết công ty
 - **Actor**: Khách, Candidate, Employer
-- **Mô tả**: Người dùng xem danh sách các công ty và chi tiết từng công ty.
+- **Mô tả**: Người dùng xem danh sách các công ty (có phân trang, tìm kiếm theo tên) và chi tiết từng công ty.
 
 **Acceptance Criteria:**
-- AC1: Người dùng không cần đăng nhập vẫn xem được danh sách công ty và trang chi tiết công ty.
-- AC2: Chỉ các công ty chưa bị xóa mới xuất hiện trong kết quả.
+- AC1: Người dùng không cần đăng nhập vẫn xem được danh sách công ty phân trang, tìm kiếm theo từ khóa tên công ty và xem trang chi tiết công ty.
+- AC2: Mỗi công ty trả về kèm số lượng tin tuyển dụng đang mở còn hạn (`activeJobCount`) và chỉ các công ty chưa bị xóa mới xuất hiện trong kết quả.
 
 **Business Rules:**
 - BR1: Các công ty đã bị xóa không được phép hiển thị ra giao diện công khai.
+- BR2: Số lượng job hiển thị trên từng công ty chỉ đếm các tin đang ở trạng thái mở (`OPEN`), còn hiệu lực (`isActive = true`) và chưa quá ngày kết thúc.
 
 ---
 
@@ -129,12 +132,12 @@
 
 ### UC-08: Nộp hồ sơ xác thực công ty
 - **Actor**: Employer
-- **Mô tả**: Nhà tuyển dụng gửi mã số thuế và giấy phép kinh doanh để yêu cầu Quản trị viên xác thực công ty.
+- **Mô tả**: Nhà tuyển dụng gửi mã số thuế và ảnh giấy phép kinh doanh để yêu cầu Quản trị viên xác thực công ty.
 
 **Acceptance Criteria:**
-- AC1: Hệ thống lưu hồ sơ xác thực ở trạng thái chờ duyệt (`PENDING`) cùng mã số thuế và đường dẫn giấy phép kinh doanh.
-- AC2: Nhà tuyển dụng xem được toàn bộ lịch sử các lần nộp hồ sơ xác thực của công ty mình.
-- AC3: Nếu người nộp không phải chủ sở hữu công ty, hệ thống từ chối thao tác.
+- AC1: Hệ thống lưu hồ sơ xác thực ở trạng thái chờ duyệt (`PENDING`) cùng mã số thuế và hỗ trợ upload nhiều ảnh giấy phép kinh doanh (tối đa 10 ảnh hợp lệ) hoặc đường dẫn tài liệu.
+- AC2: Nhà tuyển dụng xem được toàn bộ lịch sử các lần nộp hồ sơ xác thực của công ty mình; Quản trị viên xem được danh sách hồ sơ xác thực có phân trang.
+- AC3: Nếu người nộp không phải chủ sở hữu công ty hoặc tệp tải lên không đúng định dạng ảnh cho phép, hệ thống từ chối thao tác.
 
 **Business Rules:**
 - BR1: Chỉ Nhà tuyển dụng là chủ sở hữu hợp pháp của công ty mới có quyền gửi yêu cầu xác thực cho công ty đó.
@@ -177,41 +180,61 @@
 
 ### UC-11: Tạo Job tuyển dụng
 - **Actor**: Employer
-- **Mô tả**: Nhà tuyển dụng đăng tin tuyển dụng mới cho công ty của mình.
+- **Mô tả**: Nhà tuyển dụng đăng tin tuyển dụng mới cho công ty của mình bằng điểm tích lũy.
 
 **Acceptance Criteria:**
-- AC1: Hệ thống lưu tin tuyển dụng gồm tên vị trí, địa điểm, mức lương, cấp bậc, hình thức làm việc, mô tả, yêu cầu, ngày bắt đầu/kết thúc và danh sách kỹ năng yêu cầu.
+- AC1: Hệ thống lưu tin tuyển dụng gồm tên vị trí, địa điểm, mức lương (có thể để trống), cấp bậc, hình thức làm việc, mô tả, yêu cầu, ngày bắt đầu/kết thúc, danh sách kỹ năng có sẵn và danh sách kỹ năng bổ sung (`otherSkills`, có thể để trống).
 - AC2: Cấp bậc chỉ chấp nhận các giá trị hợp lệ (`INTERN`, `FRESHER`, `JUNIOR`); hình thức làm việc chỉ chấp nhận (`FULL_TIME`, `PART_TIME`, `REMOTE`, `HYBRID`).
+- AC3: Hệ thống tính số tháng đăng tin (tối thiểu 1 tháng, làm tròn lên theo tháng lịch) và trừ điểm theo đơn giá `200` điểm/tháng; nếu không đủ điểm, hệ thống từ chối tạo tin và trả về thông báo kèm số điểm hiện có/cần thiết.
+- AC4: Tin mới tạo luôn khởi tạo ở trạng thái chờ duyệt (`PENDING`, `isActive = false`) và trả về số điểm đã trừ cùng số điểm còn lại.
 
 **Business Rules:**
-- BR1: Chỉ Nhà tuyển dụng mới được phép đăng tin tuyển dụng.
-- BR2: Tin tuyển dụng bắt buộc phải thuộc về một công ty hợp lệ do Nhà tuyển dụng sở hữu.
+- BR1: Chỉ Nhà tuyển dụng mới được phép đăng tin tuyển dụng và bắt buộc phải thuộc về một công ty hợp lệ do Nhà tuyển dụng sở hữu.
+- BR2: Phí đăng tin là `200` điểm cho mỗi tháng hiệu lực; việc kiểm tra và trừ điểm phải đảm bảo tính nguyên tử để tránh âm điểm.
+- BR3: Tin tuyển dụng mới phải chờ Quản trị viên phê duyệt trước khi hiển thị công khai và nhận hồ sơ ứng tuyển.
 
 ---
 
 ### UC-12: Cập nhật & Xóa Job
 - **Actor**: Employer
-- **Mô tả**: Nhà tuyển dụng chỉnh sửa thông tin, bật/tắt trạng thái hoặc xóa tin tuyển dụng.
+- **Mô tả**: Nhà tuyển dụng chỉnh sửa thông tin, gia hạn hoặc xóa tin tuyển dụng của công ty mình.
 
 **Acceptance Criteria:**
-- AC1: Nhà tuyển dụng cập nhật được thông tin chi tiết, kỹ năng và trạng thái hoạt động của tin tuyển dụng.
-- AC2: Tin tuyển dụng sau khi xóa không còn xuất hiện trong danh sách công khai.
+- AC1: Nhà tuyển dụng cập nhật được thông tin chi tiết, thời hạn, kỹ năng và `otherSkills` của tin tuyển dụng; nếu gia hạn vượt số tháng đã thanh toán trước đó, hệ thống tự động trừ thêm điểm phần chênh lệch.
+- AC2: Nếu tin đang cập nhật có thêm `otherSkills` chưa duyệt hoặc đang ở trạng thái bị từ chối/hết hạn (với ngày kết thúc mới hợp lệ), trạng thái được đưa về chờ duyệt (`PENDING`, `isActive = false`); tin đã đóng (`CLOSED`) giữ nguyên trạng thái đóng.
+- AC3: Tin tuyển dụng sau khi xóa không còn xuất hiện trong danh sách công khai.
 
 **Business Rules:**
 - BR1: Nhà tuyển dụng chỉ được phép chỉnh sửa hoặc xóa tin tuyển dụng thuộc công ty của chính mình.
+- BR2: Khi có kỹ năng mới (`otherSkills`) được bổ sung lúc cập nhật, tin tuyển dụng phải được Quản trị viên duyệt lại để chuẩn hóa kỹ năng trước khi mở lại.
 
 ---
 
 ### UC-13: Xem danh sách & Chi tiết Job
 - **Actor**: Khách, Candidate, Employer
-- **Mô tả**: Người dùng xem danh sách tin tuyển dụng, lọc/tìm kiếm và xem chi tiết một vị trí.
+- **Mô tả**: Người dùng xem danh sách tin tuyển dụng công khai (phân trang), tìm kiếm đa tiêu chí, xem chi tiết một vị trí và Nhà tuyển dụng xem danh sách tin của công ty mình.
 
 **Acceptance Criteria:**
-- AC1: Người dùng không cần đăng nhập vẫn xem được danh sách và chi tiết các tin tuyển dụng.
-- AC2: Kết quả hiển thị đầy đủ thông tin vị trí, công ty và kỹ năng yêu cầu.
+- AC1: Người dùng không cần đăng nhập vẫn xem được danh sách tin đang mở (`/jobs/active`), tìm kiếm đa tiêu chí theo tên/từ khóa, địa điểm, cấp bậc, hình thức làm việc (có phân trang) và xem chi tiết tin tuyển dụng.
+- AC2: Dữ liệu trả về của mỗi job hiển thị đầy đủ thông tin vị trí, kỹ năng, ảnh logo công ty (`companyLogoUrl`, trả `null` nếu công ty chưa có ảnh) và tổng số lượt ứng tuyển (`applicationCount`).
+- AC3: Hệ thống định kỳ tự động chuyển các tin quá ngày kết thúc sang trạng thái hết hạn (`EXPIRED`, `isActive = false`); Nhà tuyển dụng xem được toàn bộ danh sách tin thuộc công ty mình.
 
 **Business Rules:**
-- BR1: Chỉ những tin tuyển dụng đang hoạt động mới được hiển thị cho Ứng viên tìm kiếm và ứng tuyển.
+- BR1: Chỉ những tin tuyển dụng đang ở trạng thái mở (`OPEN`), còn hiệu lực (`isActive = true`) và chưa quá `endDate` mới được hiển thị trong danh sách đang hoạt động và kết quả tìm kiếm của Ứng viên.
+
+---
+
+### UC-30: Đóng Job tuyển dụng trước thời hạn
+- **Actor**: Employer
+- **Mô tả**: Nhà tuyển dụng chủ động đóng sớm một tin tuyển dụng của công ty mình trước ngày kết thúc dự kiến.
+
+**Acceptance Criteria:**
+- AC1: Khi đóng tin hợp lệ, trạng thái tin chuyển sang `CLOSED` và `isActive = false`.
+- AC2: Nếu tin đã ở trạng thái `CLOSED`, `EXPIRED`, `REJECTED` hoặc người thao tác không phải chủ sở hữu công ty của tin đó, hệ thống từ chối thao tác và báo lỗi.
+
+**Business Rules:**
+- BR1: Chỉ Nhà tuyển dụng sở hữu tin tuyển dụng mới có quyền đóng sớm tin đó.
+- BR2: Tin đã đóng không tiếp nhận thêm hồ sơ ứng tuyển và không thể được duyệt mở lại thành `OPEN`.
 
 ---
 
@@ -233,28 +256,29 @@
 
 ### UC-15: Quản lý Project trong hồ sơ
 - **Actor**: Candidate
-- **Mô tả**: Ứng viên thêm, sửa, xóa các dự án đã tham gia vào hồ sơ cá nhân.
+- **Mô tả**: Ứng viên thêm, sửa, xóa các dự án đã tham gia (kèm danh sách đường dẫn dự án) vào hồ sơ cá nhân.
 
 **Acceptance Criteria:**
-- AC1: Mỗi dự án lưu được tên dự án, thời gian bắt đầu, kết thúc, mô tả và gắn với hồ sơ của Ứng viên.
-- AC2: Các dự án hiển thị đầy đủ khi xem chi tiết hồ sơ ứng viên.
+- AC1: Mỗi dự án lưu được tên dự án, thời gian bắt đầu, kết thúc (tùy chọn), mô tả, danh sách đường dẫn dự án (`linkProjects`, có thể để trống) và gắn với hồ sơ của Ứng viên.
+- AC2: Khi Nhà tuyển dụng xem chi tiết hồ sơ/dự án chưa mở khóa, `linkProjects` được ẩn/che mờ; sau khi mở khóa sẽ hiển thị đầy đủ.
 
 **Business Rules:**
 - BR1: Dự án phải thuộc về hồ sơ ứng viên của chính người dùng đang thao tác.
+- BR2: Đường dẫn dự án (`linkProjects`) được coi là thông tin nhạy cảm tương tự thông tin liên hệ khi Nhà tuyển dụng chưa mở khóa hồ sơ.
 
 ---
 
 ### UC-16: Tìm kiếm hồ sơ ứng viên
 - **Actor**: Employer
-- **Mô tả**: Nhà tuyển dụng tìm kiếm ứng viên phù hợp theo tiêu chí kỹ năng, kinh nghiệm hoặc từ khóa.
+- **Mô tả**: Nhà tuyển dụng tìm kiếm ứng viên phù hợp theo tiêu chí kỹ năng, kinh nghiệm tối thiểu hoặc tiêu đề hồ sơ (có phân trang).
 
 **Acceptance Criteria:**
-- AC1: Hệ thống trả về danh sách hồ sơ ứng viên phù hợp điều kiện tìm kiếm.
-- AC2: Thông tin liên hệ chi tiết của ứng viên bị ẩn nếu Nhà tuyển dụng chưa mở khóa hồ sơ đó.
+- AC1: Hệ thống trả về danh sách hồ sơ ứng viên phù hợp điều kiện tìm kiếm dưới dạng phân trang (`page`, `size`) kèm cờ trạng thái đã mở khóa (`isUnlocked`).
+- AC2: Thông tin liên hệ chi tiết (`fullName`, `email`) và đường dẫn dự án (`linkProjects`) của ứng viên bị che mờ nếu Nhà tuyển dụng chưa mở khóa hồ sơ đó.
 
 **Business Rules:**
-- BR1: Chỉ các hồ sơ đang bật trạng thái sẵn sàng tìm việc mới được đưa vào kết quả tìm kiếm.
-- BR2: Thông tin liên hệ cá nhân của ứng viên được bảo vệ; Nhà tuyển dụng chỉ xem được sau khi đã mở khóa hồ sơ bằng điểm.
+- BR1: Chỉ các hồ sơ đang bật trạng thái sẵn sàng tìm việc (`isOpenToWork = true`) mới được đưa vào kết quả tìm kiếm.
+- BR2: Thông tin liên hệ cá nhân và liên kết dự án của ứng viên được bảo vệ; Nhà tuyển dụng chỉ xem được đầy đủ sau khi đã mở khóa hồ sơ bằng điểm.
 
 ---
 
@@ -262,19 +286,31 @@
 
 ### UC-17: Ứng tuyển Job
 - **Actor**: Candidate
-- **Mô tả**: Ứng viên nộp CV ứng tuyển vào một vị trí tuyển dụng.
+- **Mô tả**: Ứng viên nộp CV (file PDF tải lên hoặc URL) ứng tuyển vào một vị trí tuyển dụng đang mở.
 
 **Acceptance Criteria:**
-- AC1: Hệ thống tạo hồ sơ ứng tuyển với liên kết CV, trạng thái mặc định chờ xử lý (`PENDING`), gắn với Ứng viên và tin tuyển dụng tương ứng.
-- AC2: Email trên đơn ứng tuyển được lấy tự động từ tài khoản của Ứng viên đang đăng nhập.
-- AC3: Hệ thống gửi email xác nhận ứng tuyển thành công cho Ứng viên.
+- AC1: Hệ thống tạo hồ sơ ứng tuyển với file PDF CV (upload lên dịch vụ lưu trữ) hoặc đường dẫn CV hợp lệ, trạng thái mặc định chờ xử lý (`PENDING`), gắn với Ứng viên và tin tuyển dụng tương ứng.
+- AC2: Nếu tin tuyển dụng đang ở trạng thái chờ duyệt, đã đóng, bị từ chối hoặc đã hết hạn, hệ thống từ chối nhận đơn ứng tuyển và báo lỗi.
+- AC3: Email trên đơn ứng tuyển được lấy tự động từ tài khoản của Ứng viên đang đăng nhập và hệ thống gửi email xác nhận ứng tuyển thành công cho Ứng viên.
 - AC4: Hệ thống lưu thông báo và gửi thông báo realtime đến Nhà tuyển dụng sở hữu tin tuyển dụng đó.
 
 **Business Rules:**
-- BR1: Người dùng phải đăng nhập mới được phép nộp đơn ứng tuyển.
+- BR1: Người dùng phải đăng nhập mới được phép nộp đơn ứng tuyển và chỉ được nộp vào tin đang ở trạng thái mở (`OPEN`, `isActive = true`, còn hạn).
 - BR2: Đơn ứng tuyển mới luôn bắt đầu ở trạng thái chờ xử lý (`PENDING`), không cho phép Ứng viên tự đặt trạng thái đã duyệt.
 - BR3: Thông tin liên hệ của người nộp đơn phải khớp với danh tính tài khoản đang đăng nhập để tránh giả mạo.
 - BR4: Việc thông báo tới Nhà tuyển dụng được thực hiện ngay khi đơn ứng tuyển được ghi nhận thành công.
+
+---
+
+### UC-31: Xem danh sách Job đã ứng tuyển
+- **Actor**: Candidate
+- **Mô tả**: Ứng viên xem lại danh sách các tin tuyển dụng mà mình đã nộp CV (có phân trang).
+
+**Acceptance Criteria:**
+- AC1: Hệ thống trả về danh sách phân trang các đơn ứng tuyển của người dùng hiện tại, gồm thông tin job, đường dẫn CV, trạng thái xử lý (`PENDING`, `REVIEWING`, `APPROVED`, `REJECTED`, `SUCCESS`) và thời gian nộp.
+
+**Business Rules:**
+- BR1: Ứng viên chỉ được xem lịch sử ứng tuyển của chính tài khoản đang đăng nhập.
 
 ---
 
@@ -282,10 +318,10 @@
 
 ### UC-18: Xem danh sách Resume theo Job
 - **Actor**: Employer
-- **Mô tả**: Nhà tuyển dụng xem danh sách các hồ sơ đã ứng tuyển vào một tin tuyển dụng cụ thể.
+- **Mô tả**: Nhà tuyển dụng xem danh sách có phân trang các hồ sơ đã ứng tuyển vào một tin tuyển dụng cụ thể.
 
 **Acceptance Criteria:**
-- AC1: Hệ thống trả về danh sách đơn ứng tuyển thuộc tin tuyển dụng đó, kèm tên ứng viên, email, link CV, trạng thái và thời gian nộp.
+- AC1: Hệ thống trả về danh sách phân trang (`page`, `size`) các đơn ứng tuyển thuộc tin tuyển dụng đó, kèm tên ứng viên, email, link CV, trạng thái và thời gian nộp.
 - AC2: Nếu tin tuyển dụng không tồn tại, hệ thống báo lỗi không tìm thấy.
 
 **Business Rules:**
@@ -307,18 +343,34 @@
 
 ---
 
+### UC-32: Tải xuống CV
+- **Actor**: Employer
+- **Mô tả**: Nhà tuyển dụng tải xuống file CV PDF của ứng viên; nếu hồ sơ đang ở trạng thái chờ xử lý, hệ thống tự động chuyển sang đang xem xét và báo cho ứng viên.
+
+**Acceptance Criteria:**
+- AC1: Nhà tuyển dụng sở hữu tin tuyển dụng tải được file CV PDF của ứng viên dưới dạng tệp đính kèm.
+- AC2: Nếu hồ sơ ứng tuyển đang ở trạng thái `PENDING`, hệ thống tự động chuyển trạng thái sang `REVIEWING`, lưu thay đổi và gửi thông báo realtime loại `RESUME_REVIEWING` tới Ứng viên.
+- AC3: Nếu người yêu cầu không phải chủ sở hữu tin tuyển dụng chứa CV đó, hệ thống từ chối quyền tải xuống.
+
+**Business Rules:**
+- BR1: Chỉ Nhà tuyển dụng sở hữu tin tuyển dụng tương ứng mới có quyền tải CV của ứng viên nộp vào tin đó.
+- BR2: Việc chuyển tự động sang `REVIEWING` và phát thông báo chỉ thực hiện khi trạng thái trước khi tải là `PENDING` (tải lại các lần sau không phát thông báo trùng).
+
+---
+
 ## 8. Mở khóa Hồ sơ & Thanh toán
 
 ### UC-20: Mua gói điểm (Stripe Checkout)
 - **Actor**: Employer
-- **Mô tả**: Nhà tuyển dụng chọn gói điểm và thực hiện thanh toán trực tuyến qua Stripe.
+- **Mô tả**: Nhà tuyển dụng chọn gói điểm, thanh toán trực tuyến qua Stripe và kiểm tra trạng thái kết quả thanh toán.
 
 **Acceptance Criteria:**
 - AC1: Hệ thống tạo phiên thanh toán Stripe dựa trên gói điểm đã chọn và trả về đường dẫn trang thanh toán cho Nhà tuyển dụng.
 - AC2: Phiên thanh toán lưu kèm thông tin định danh người mua và gói điểm để đối soát sau khi thanh toán.
+- AC3: Sau khi Stripe chuyển hướng về trang thành công/hủy, Nhà tuyển dụng kiểm tra được trạng thái giao dịch qua `sessionId` (kèm đồng bộ ghi nhận nếu cần).
 
 **Business Rules:**
-- BR1: Điểm thưởng chưa được cộng ngay khi tạo phiên thanh toán; điểm chỉ được cộng sau khi cổng thanh toán xác nhận giao dịch thành công.
+- BR1: Điểm thưởng chưa được cộng ngay khi tạo phiên thanh toán; điểm chỉ được cộng sau khi giao dịch được xác nhận đã thanh toán thành công từ Stripe.
 - BR2: Chỉ các gói điểm đang hoạt động mới được phép mua.
 
 ---
@@ -339,25 +391,40 @@
 
 ### UC-22: Mở khóa hồ sơ ứng viên
 - **Actor**: Employer
-- **Mô tả**: Nhà tuyển dụng dùng điểm tích lũy để mở khóa xem thông tin liên hệ của Ứng viên.
+- **Mô tả**: Nhà tuyển dụng dùng điểm tích lũy (`15` điểm/lượt) để mở khóa xem thông tin liên hệ và đường dẫn dự án của Ứng viên.
 
 **Acceptance Criteria:**
-- AC1: Nếu số điểm hiện có đủ để mở khóa, hệ thống ghi nhận quyền đã mở khóa giữa Nhà tuyển dụng và hồ sơ đó, đồng thời trừ số điểm tương ứng khỏi tài khoản.
-- AC2: Nếu số điểm không đủ, hệ thống từ chối mở khóa và thông báo cần nạp thêm điểm.
-- AC3: Nếu hồ sơ đã được mở khóa trước đó, hệ thống không trừ điểm thêm lần nữa.
+- AC1: Nếu số điểm hiện có đủ (`>= 15` điểm), hệ thống ghi nhận quyền đã mở khóa giữa Nhà tuyển dụng và hồ sơ đó, đồng thời trừ `15` điểm khỏi tài khoản bằng cập nhật nguyên tử.
+- AC2: Nếu số điểm không đủ, hệ thống từ chối mở khóa, trả về mã lỗi thiếu điểm (`INSUFFICIENT_POINTS`) kèm số điểm hiện có và số điểm cần thiết.
+- AC3: Nếu hồ sơ đã được mở khóa trước đó, hệ thống báo trùng/đã mở khóa và không trừ điểm thêm lần nữa.
 
 **Business Rules:**
-- BR1: Nhà tuyển dụng bắt buộc phải có đủ số điểm tối thiểu mới được phép mở khóa hồ sơ.
-- BR2: Mỗi cặp Nhà tuyển dụng – Hồ sơ ứng viên chỉ cần mở khóa một lần; sau khi đã mở khóa, Nhà tuyển dụng có quyền xem lại thông tin hồ sơ đó mà không bị tính phí lại.
+- BR1: Nhà tuyển dụng bắt buộc phải có đủ tối thiểu `15` điểm mới được phép mở khóa hồ sơ.
+- BR2: Mỗi cặp Nhà tuyển dụng – Hồ sơ ứng viên chỉ cần mở khóa một lần; sau khi đã mở khóa, Nhà tuyển dụng có quyền xem lại thông tin liên hệ và `linkProjects` mà không bị tính phí lại.
 - BR3: Điểm đã sử dụng để mở khóa hồ sơ không được hoàn lại.
+
+---
+
+### UC-33: Liên hệ Ứng viên
+- **Actor**: Employer, Candidate
+- **Mô tả**: Nhà tuyển dụng gửi thư mời/tin nhắn trực tiếp tới Ứng viên và hai bên xem lại lịch sử liên hệ (có phân trang).
+
+**Acceptance Criteria:**
+- AC1: Nhà tuyển dụng gửi lời mời gồm tiêu đề, nội dung lời nhắn cho một Ứng viên hợp lệ; email liên hệ phản hồi (`contactEmail`) được hệ thống tự động điền từ email của tài khoản Nhà tuyển dụng đang đăng nhập.
+- AC2: Hệ thống lưu lịch sử liên hệ vào cơ sở dữ liệu, gửi email thông báo bất đồng bộ tới Ứng viên và phát thông báo realtime loại `CANDIDATE_CONTACT` cho Ứng viên.
+- AC3: Nhà tuyển dụng xem được danh sách liên hệ đã gửi (`/contacts/sent`) và Ứng viên xem được danh sách lời mời đã nhận (`/contacts/received`) có phân trang.
+
+**Business Rules:**
+- BR1: Chỉ Nhà tuyển dụng đã sở hữu hồ sơ công ty hợp lệ mới được phép gửi tin liên hệ tới tài khoản có vai trò Ứng viên.
+- BR2: Địa chỉ email liên hệ phản hồi luôn lấy theo tài khoản HR đang đăng nhập, không cho phép tự ý giả mạo email khác.
 
 ---
 
 ## 9. Thông báo Realtime & Quản lý Thông báo
 
 ### UC-23: Kết nối kênh thông báo Realtime
-- **Actor**: Employer
-- **Mô tả**: Nhà tuyển dụng thiết lập kết nối WebSocket STOMP để sẵn sàng nhận thông báo tức thì.
+- **Actor**: Candidate, Employer
+- **Mô tả**: Người dùng thiết lập kết nối WebSocket STOMP để sẵn sàng nhận thông báo tức thì.
 
 **Acceptance Criteria:**
 - AC1: Kết nối chỉ được thiết lập thành công khi client cung cấp mã xác thực hợp lệ lúc bắt đầu phiên.
@@ -369,23 +436,23 @@
 ---
 
 ### UC-24: Nhận thông báo Realtime
-- **Actor**: Employer
-- **Mô tả**: Nhà tuyển dụng nhận thông báo tức thì khi có ứng viên ứng tuyển hoặc khi công ty được duyệt/từ chối xác thực.
+- **Actor**: Candidate, Employer
+- **Mô tả**: Người dùng nhận thông báo tức thì khi phát sinh các sự kiện nghiệp vụ liên quan đến tuyển dụng, xét duyệt hoặc liên hệ.
 
 **Acceptance Criteria:**
-- AC1: Khi ứng viên nộp CV vào tin tuyển dụng, Nhà tuyển dụng sở hữu tin đó nhận thông báo loại `JOB_APPLICATION` kèm tên ứng viên và tên vị trí.
-- AC2: Khi Quản trị viên duyệt hoặc từ chối xác thực công ty, Nhà tuyển dụng sở hữu công ty nhận thông báo loại `COMPANY_VERIFICATION_APPROVED` hoặc `COMPANY_VERIFICATION_REJECTED` (kèm lý do nếu bị từ chối).
-- AC3: Thông báo luôn được lưu lại trong hệ thống dù Nhà tuyển dụng đang online hay offline tại thời điểm phát sinh sự kiện.
-- AC4: Nếu gửi thông báo realtime thất bại do người nhận đang offline, nghiệp vụ chính (nộp CV, duyệt công ty) vẫn thành công bình thường.
+- AC1: Nhà tuyển dụng nhận thông báo khi có ứng viên nộp CV (`JOB_APPLICATION`), khi Quản trị viên duyệt/từ chối job (`JOB_APPROVED`, `JOB_REJECTED`) hoặc khi duyệt/từ chối xác thực công ty (`COMPANY_VERIFICATION_APPROVED`, `COMPANY_VERIFICATION_REJECTED`, kèm lý do nếu bị từ chối).
+- AC2: Ứng viên nhận thông báo khi Nhà tuyển dụng tải CV chuyển sang xem xét (`RESUME_REVIEWING`) hoặc khi Nhà tuyển dụng gửi lời mời liên hệ (`CANDIDATE_CONTACT`).
+- AC3: Thông báo luôn được lưu lại trong hệ thống dù người nhận đang online hay offline tại thời điểm phát sinh sự kiện.
+- AC4: Nếu gửi thông báo realtime thất bại do người nhận đang offline, nghiệp vụ chính vẫn thành công bình thường.
 
 **Business Rules:**
-- BR1: Thông báo mang tính cá nhân hóa: chỉ gửi đích danh đến Nhà tuyển dụng liên quan trực tiếp đến tin tuyển dụng hoặc công ty đó, không phát tán cho người dùng khác.
+- BR1: Thông báo mang tính cá nhân hóa: chỉ gửi đích danh đến người dùng liên quan trực tiếp đến sự kiện, không phát tán cho người dùng khác.
 - BR2: Chỉ phát hành thông báo khi giao dịch nghiệp vụ gốc đã hoàn tất thành công; nếu nghiệp vụ bị hủy/lỗi thì không tạo thông báo sai lệch.
 
 ---
 
 ### UC-25: Xem & Quản lý thông báo
-- **Actor**: Employer (và người dùng có thông báo)
+- **Actor**: Candidate, Employer
 - **Mô tả**: Người dùng xem danh sách thông báo đã lưu, xem số thông báo chưa đọc và đánh dấu đã đọc.
 
 **Acceptance Criteria:**
@@ -416,11 +483,11 @@
 
 ### UC-27: Quản lý Blog
 - **Actor**: Admin (quản lý), Khách/Người dùng (xem)
-- **Mô tả**: Quản trị viên tạo, chỉnh sửa, xuất bản/ẩn và xóa bài viết; người dùng đọc các bài viết đã xuất bản.
+- **Mô tả**: Quản trị viên tạo, chỉnh sửa, xuất bản/ẩn và xóa bài viết; người dùng đọc và tìm kiếm các bài viết đã xuất bản (có phân trang).
 
 **Acceptance Criteria:**
-- AC1: Quản trị viên tạo, sửa, xóa và thay đổi trạng thái xuất bản của bài viết.
-- AC2: Trang công khai chỉ hiển thị các bài viết đang ở trạng thái đã xuất bản.
+- AC1: Quản trị viên tạo, sửa, xóa, thay đổi trạng thái xuất bản và xem danh sách toàn bộ bài viết có phân trang.
+- AC2: Trang công khai hiển thị danh sách bài viết đã xuất bản, lọc theo danh mục và tìm kiếm theo từ khóa dưới dạng phân trang.
 
 **Business Rules:**
 - BR1: Chỉ Quản trị viên mới có quyền soạn thảo, chỉnh sửa, xuất bản hoặc xóa bài viết.
@@ -433,10 +500,10 @@
 
 ### UC-28: Tìm kiếm & Quản lý người dùng
 - **Actor**: Admin
-- **Mô tả**: Quản trị viên tìm kiếm tài khoản người dùng theo tên hoặc email để hỗ trợ quản lý.
+- **Mô tả**: Quản trị viên tìm kiếm tài khoản người dùng theo tên hoặc email (có phân trang) để hỗ trợ quản lý.
 
 **Acceptance Criteria:**
-- AC1: Khi nhập từ khóa, hệ thống trả về danh sách tài khoản có họ tên hoặc email chứa từ khóa (không phân biệt hoa thường).
+- AC1: Khi nhập từ khóa, hệ thống trả về danh sách phân trang tài khoản có họ tên hoặc email chứa từ khóa (không phân biệt hoa thường).
 - AC2: Kết quả không bao gồm thông tin mật khẩu của người dùng.
 
 **Business Rules:**
@@ -455,6 +522,47 @@
 **Business Rules:**
 - BR1: Chỉ Quản trị viên mới có quyền tạo, thay đổi giá hoặc ngừng cung cấp gói thanh toán.
 - BR2: Gói thanh toán đã phát sinh giao dịch phải được lưu giữ thông tin đối soát (ngừng bán bằng cách chuyển sang trạng thái ngừng hoạt động thay vì làm mất lịch sử giao dịch).
+
+---
+
+### UC-34: Admin duyệt & từ chối công việc
+- **Actor**: Admin
+- **Mô tả**: Quản trị viên xem danh sách tin tuyển dụng (lọc theo trạng thái chờ duyệt/hoạt động, có phân trang), phê duyệt hoặc từ chối tin tuyển dụng.
+
+**Acceptance Criteria:**
+- AC1: Quản trị viên xem được danh sách job toàn hệ thống hoặc riêng các job đang `PENDING` có phân trang.
+- AC2: Khi phê duyệt tin hợp lệ (chưa đóng và chưa hết hạn), hệ thống tự động kiểm tra các `otherSkills` của tin (không phân biệt hoa thường): tái sử dụng kỹ năng đã có hoặc thêm kỹ năng mới vào danh mục gốc, gắn toàn bộ vào danh sách kỹ năng của tin, xóa dữ liệu tạm `otherSkills`, đồng thời chuyển tin sang `OPEN` (`isActive = true`) và gửi thông báo `JOB_APPROVED` cho Nhà tuyển dụng.
+- AC3: Khi từ chối tin, trạng thái chuyển sang `REJECTED` (`isActive = false`) và hệ thống gửi thông báo `JOB_REJECTED` (kèm lý do nếu có) cho Nhà tuyển dụng.
+
+**Business Rules:**
+- BR1: Chỉ Quản trị viên mới có quyền phê duyệt hoặc từ chối tin tuyển dụng.
+- BR2: Không được phép phê duyệt tin đã đóng (`CLOSED`) hoặc đã quá ngày kết thúc.
+- BR3: Việc chuẩn hóa `otherSkills` vào danh mục kỹ năng gốc chỉ diễn ra khi tin được Quản trị viên phê duyệt để đảm bảo dữ liệu kỹ năng sạch, tránh trùng lặp.
+
+---
+
+### UC-35: Xem lịch sử giao dịch thanh toán
+- **Actor**: Admin
+- **Mô tả**: Quản trị viên theo dõi danh sách các giao dịch nạp điểm của Nhà tuyển dụng qua Stripe.
+
+**Acceptance Criteria:**
+- AC1: Hệ thống trả về danh sách giao dịch thanh toán có phân trang (`page`, `size`) kèm thông tin người mua, gói điểm, số tiền, số điểm cộng, trạng thái và thời gian tạo.
+
+**Business Rules:**
+- BR1: Chỉ Quản trị viên mới có quyền xem toàn bộ lịch sử giao dịch thanh toán của hệ thống.
+
+---
+
+### UC-36: Quản lý danh mục kỹ năng (Skill)
+- **Actor**: Admin, Khách/Người dùng
+- **Mô tả**: Quản trị viên thêm, cập nhật kỹ năng và người dùng xem, tìm kiếm danh sách kỹ năng trong hệ thống.
+
+**Acceptance Criteria:**
+- AC1: Quản trị viên tạo mới và cập nhật tên kỹ năng; nếu tên kỹ năng đã tồn tại, hệ thống từ chối để tránh trùng lặp.
+- AC2: Người dùng lấy được danh sách kỹ năng hoặc tìm kiếm kỹ năng theo từ khóa tên.
+
+**Business Rules:**
+- BR1: Tên kỹ năng trong danh mục gốc phải là duy nhất.
 
 ---
 
