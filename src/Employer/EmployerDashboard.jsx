@@ -59,7 +59,7 @@ function EmployerDashboard() {
 
     // BỘ THỐNG KÊ TỰ ĐỘNG BẰNG DỮ LIỆU THỰC
     const totalJobs = jobs.length;
-    const totalResumes = jobs.reduce((sum, job) => sum + (job.resumesCount || 0), 0);
+    const totalResumes = jobs.reduce((sum, job) => sum + (job.applicationCount ?? 0), 0);
     const pendingResumes = jobs.length > 0 ? jobs.reduce((sum, job) => sum + (job.pendingResumesCount || 0), 0) : 0;
 
     const fetchJobResumes = async (jobId, page = resumeCurrentPage) => {
@@ -353,8 +353,8 @@ function EmployerDashboard() {
                                         </td>
                                         <td className="text-center">{getJobStatusBadge(job.status)}</td>
                                         <td className="text-center">
-                                            <span className={`badge rounded-pill px-2.5 py-1.5 ${job.resumesCount > 0 ? 'bg-primary-subtle text-primary' : 'bg-light text-muted'}`}>
-                                                {job.resumesCount || 0} ứng viên
+                                            <span className={`badge rounded-pill px-2.5 py-1.5 ${(job.applicationCount ?? 0) > 0 ? 'bg-primary-subtle text-primary' : 'bg-light text-muted'}`}>
+                                                {job.applicationCount ?? 0} ứng viên
                                             </span>
                                         </td>
                                         <td className="text-center">
