@@ -109,3 +109,21 @@ jobs:
 
       - name: Enforce zero critical production vulnerabilities
         run: npm audit --omit=dev --audit-level=critical
+
+  deploy:
+    name: 5. Deploy (Vercel)
+    needs: [scan]
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Vercel Deploy Hook
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$VERCEL_DEPLOY_HOOK_URL" ]; then
+            echo "::warning::VERCEL_DEPLOY_HOOK_URL secret is not configured yet. Skipping Vercel deploy hook."
+            exit 0
+          fi
+          curl --fail --show-error --silent -X POST "$VERCEL_DEPLOY_HOOK_URL"
+          echo ""
+          echo "Triggered Vercel production deployment successfully."
