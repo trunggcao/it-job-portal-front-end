@@ -32,6 +32,20 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
+      - name: Export ESLint report
+        if: always()
+        run: |
+          mkdir -p reports
+          npx eslint . -f json -o reports/eslint-report.json || true
+
+      - name: Upload ESLint report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eslint-report
+          path: reports/eslint-report.json
+          retention-days: 14
+
   test:
     name: 2. Test (Vitest)
     runs-on: ubuntu-latest
@@ -52,7 +66,7 @@ jobs:
         run: npm test
 
   build:
-    name: 3. Build & Upload Artifact
+    name: 3. Build & Duplication Check
     needs: [lint, test]
     runs-on: ubuntu-latest
     steps:
@@ -71,6 +85,11 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
+      - name: Check code duplication (<= 3%)
+        run: |
+          mkdir -p reports/jscpd
+          npx --yes jscpd src --threshold 3 --ignore "**/*.html,**/__tests__/**" --reporters console,json --output reports/jscpd
+
       - name: Upload dist artifact
         uses: actions/upload-artifact@v4
         with:
@@ -78,13 +97,39 @@ jobs:
           path: dist/
           retention-days: 14
 
+      - name: Upload duplication report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: duplication-report
+          path: reports/jscpd/
+          retention-days: 14
+
   scan:
-    name: 4. Security Scan
+    name: 4. Security & Secret Scan
     needs: [build]
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout full git history
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks secret scan (full git history)
+        run: |
+          mkdir -p reports
+          GITLEAKS_VERSION=8.24.2
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o /tmp/gitleaks.tar.gz
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          /tmp/gitleaks detect --source . --verbose --redact --report-format json --report-path reports/gitleaks-report.json
+
+      - name: Upload Gitleaks report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitleaks-report
+          path: reports/gitleaks-report.json
+          retention-days: 14
 
       - name: Run Trivy secret scan
         uses: aquasecurity/trivy-action@v0.36.0
@@ -92,7 +137,7 @@ jobs:
           scan-type: fs
           scan-ref: .
           scanners: secret
-          skip-dirs: node_modules,dist
+          skip-dirs: node_modules,dist,reports
           exit-code: "1"
 
       - name: Setup Node.js
@@ -110,9 +155,38 @@ jobs:
       - name: Enforce zero critical production vulnerabilities
         run: npm audit --omit=dev --audit-level=critical
 
+  sonarqube:
+    name: 5. SonarQube Static Analysis
+    needs: [build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full git history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check SonarQube configuration
+        id: sonar_check
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::SONAR_TOKEN secret is not set yet. Skipping remote SonarQube upload (local ESLint & jscpd checks still ran)."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run SonarQube / SonarCloud Scan
+        if: steps.sonar_check.outputs.configured == 'true'
+        uses: SonarSource/sonarqube-scan-action@v9
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL || 'https://sonarcloud.io' }}
+
   deploy:
-    name: 5. Deploy (Vercel)
-    needs: [scan]
+    name: 6. Deploy (Vercel)
+    needs: [scan, sonarqube]
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
