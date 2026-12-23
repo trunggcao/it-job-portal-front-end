@@ -193,18 +193,11 @@ function AdminSkills() {
                                         <td>
                                             {/* NÚT SỬA: Gọi hàm truyền nguyên object skill đang chọn vào */}
                                             <button
-                                                className="btn btn-sm btn-light text-warning border-light-subtle me-1"
+                                                className="btn btn-sm btn-light text-warning border-light-subtle"
                                                 title="Chỉnh sửa tên kỹ năng"
                                                 onClick={() => handleEditClick(skill)}
                                             >
                                                 <i className="bi bi-pencil-square"></i>
-                                            </button>
-                                            <button
-                                                className="btn btn-sm btn-light text-danger border-light-subtle"
-                                                title="Xóa"
-                                                onClick={() => alert(`Xóa kỹ năng ID: ${skill.id}`)}
-                                            >
-                                                <i className="bi bi-trash3-fill"></i>
                                             </button>
                                         </td>
                                     </tr>

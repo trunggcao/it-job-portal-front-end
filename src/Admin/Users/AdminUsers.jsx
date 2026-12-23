@@ -16,9 +16,6 @@ function AdminUsers() {
     const [totalPages, setTotalPages] = useState(0);
     const [totalElements, setTotalElements] = useState(0);
 
-    // State lưu ID của user đang trong quá trình xử lý gọi API chuyển đổi trạng thái
-    const [isChangingStatus, setIsChangingStatus] = useState(null);
-
     // === Hàm Tải & Tìm Kiếm Danh Sách Người Dùng ===
     useEffect(() => {
         let isCurrentRequest = true;
@@ -58,36 +55,6 @@ function AdminUsers() {
         setSearchQuery(searchKeyword.trim());
     };
 
-    // === Hàm xử lý sự kiện Gạt Công Tắc Thay Đổi Trạng Thái ===
-    const handleToggleActive = async (userId, currentStatus) => {
-        const targetStatus = !currentStatus;
-        try {
-            // Đặt ID người dùng vào trạng thái đang xử lý (Khóa switch)
-            setIsChangingStatus(userId);
-
-            // Gọi API cập nhật trạng thái
-            if (apiService.toggleUserStatus) {
-                await apiService.toggleUserStatus(userId, targetStatus);
-            }
-
-            // Cập nhật local state trực tiếp để UI thay đổi mượt mà không cần re-fetch toàn bộ danh sách
-            setUsersList(prevList =>
-                prevList.map(user =>
-                    user.id === userId ? { ...user, isActive: targetStatus } : user
-                )
-            );
-
-            toast.success(`Đã ${targetStatus ? 'KÍCH HOẠT' : 'KHÓA'} tài khoản thành công!`);
-        } catch (error) {
-            console.error("Lỗi khi chuyển đổi trạng thái người dùng:", error);
-            const errorMsg = error.response?.data?.message || "Không thể cập nhật trạng thái hệ thống!";
-            toast.error(errorMsg);
-        } finally {
-            // Giải phóng trạng thái khóa
-            setIsChangingStatus(null);
-        }
-    };
-
     // gán màu sắc Badge dựa theo tên Role từ DB
     const getBadgeClass = (role) => {
         switch (role) {
@@ -98,6 +65,19 @@ function AdminUsers() {
             case 'ROLE_CANDIDATE':
             default:
                 return 'bg-primary-subtle text-primary';
+        }
+    };
+
+    const getRoleLabel = (role) => {
+        switch (role) {
+            case 'ROLE_ADMIN':
+                return 'Quản trị viên';
+            case 'ROLE_EMPLOYER':
+                return 'Nhà tuyển dụng';
+            case 'ROLE_CANDIDATE':
+                return 'Ứng viên';
+            default:
+                return role || 'Không xác định';
         }
     };
 
@@ -117,17 +97,6 @@ function AdminUsers() {
 
                 .search-input-group {
                     max-width: 380px;
-                }
-
-                /* Tùy chỉnh con trỏ hiển thị khi rê vào công tắc */
-                .form-switch .form-check-input {
-                    cursor: pointer;
-                    width: 2.5em;
-                    height: 1.25em;
-                }
-                .form-switch .form-check-input:disabled {
-                    cursor: not-allowed;
-                    opacity: 0.6;
                 }
             `}</style>
 
@@ -204,29 +173,14 @@ function AdminUsers() {
                                         <td>{user.email}</td>
                                         <td>
                                             <span className={`badge ${getBadgeClass(user.role)} badge-role`}>
-                                                {user.role}
+                                                {getRoleLabel(user.role)}
                                             </span>
                                         </td>
 
                                         <td>
-                                            <div className="form-check form-switch d-inline-flex align-items-center gap-2 m-0">
-                                                <input
-                                                    className="form-check-input"
-                                                    type="checkbox"
-                                                    role="switch"
-                                                    id={`user-switch-${user.id}`}
-                                                    checked={user.isActive === true}
-                                                    disabled={isChangingStatus === user.id} // Vô hiệu hóa nút gạt tạm thời khi đang đợi API phản hồi
-                                                    onChange={() => handleToggleActive(user.id, user.isActive)}
-                                                />
-                                                <label
-                                                    className={`form-check-label small fw-semibold unselectable ${user.isActive ? 'text-success' : 'text-danger'}`}
-                                                    htmlFor={`user-switch-${user.id}`}
-                                                    style={{ cursor: 'pointer' }}
-                                                >
-                                                    {user.isActive ? 'Hoạt động' : 'Đang khóa'}
-                                                </label>
-                                            </div>
+                                            <span className={`badge rounded-pill px-2.5 py-1.5 ${user.isActive ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'}`}>
+                                                {user.isActive ? 'Hoạt động' : 'Đang khóa'}
+                                            </span>
                                         </td>
                                     </tr>
                                 ))

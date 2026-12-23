@@ -326,7 +326,7 @@ function EmployerDashboard() {
                                 <th>Mức lương</th>
                                 <th className="text-center">Trạng thái</th>
                                 <th className="text-center">Số CV nhận</th>
-                                <th className="text-center" style={{ width: '220px' }}>Hành động</th>
+                                <th className="text-center text-nowrap" style={{ minWidth: '230px' }}>Hành động</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -357,33 +357,39 @@ function EmployerDashboard() {
                                                 {job.applicationCount ?? 0} ứng viên
                                             </span>
                                         </td>
-                                        <td className="text-center">
-                                            <button
-                                                className="btn btn-outline-primary btn-xs fw-medium px-2.5 py-1 me-1"
-                                                data-bs-toggle="modal"
-                                                data-bs-target="#resumeModal"
-                                                onClick={() => handleViewResumes(job)}
-                                            >
-                                                <i className="bi bi-people-fill me-1"></i> Xem CV
-                                            </button>
-                                            <Link
-                                                to={`/employer/update-job/${job.id}`}
-                                                className="btn btn-link text-warning btn-xs p-1"
-                                                title="Sửa bài đăng"
-                                            >
-                                                <i className="bi bi-pencil-square fs-6"></i>
-                                            </Link>
-                                            {job.status !== 'CLOSED' && job.status !== 'EXPIRED' && job.status !== 'REJECTED' ? (
+                                        <td className="text-center text-nowrap">
+                                            <div className="d-inline-flex align-items-center justify-content-center gap-2 flex-nowrap">
                                                 <button
                                                     type="button"
-                                                    className="btn btn-outline-danger btn-xs fw-medium px-2 py-1 ms-1"
-                                                    disabled={closingJobId === job.id}
-                                                    onClick={() => handleCloseJob(job)}
+                                                    className="btn btn-outline-primary btn-sm d-inline-flex align-items-center fw-medium px-2.5 py-1 text-nowrap"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#resumeModal"
+                                                    onClick={() => handleViewResumes(job)}
+                                                    title="Xem danh sách CV ứng tuyển"
                                                 >
-                                                    <i className="bi bi-x-circle me-1"></i>
-                                                    {closingJobId === job.id ? 'Đang đóng...' : 'Đóng tin'}
+                                                    <i className="bi bi-people-fill me-1"></i>Xem CV
                                                 </button>
-                                            ) : null}
+                                                <Link
+                                                    to={`/employer/update-job/${job.id}`}
+                                                    className="btn btn-outline-warning btn-sm d-inline-flex align-items-center justify-content-center px-2 py-1"
+                                                    title="Sửa bài đăng"
+                                                    aria-label="Sửa bài đăng"
+                                                >
+                                                    <i className="bi bi-pencil-square"></i>
+                                                </Link>
+                                                {job.status !== 'CLOSED' && job.status !== 'EXPIRED' && job.status !== 'REJECTED' && (
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-outline-danger btn-sm d-inline-flex align-items-center fw-medium px-2.5 py-1 text-nowrap"
+                                                        disabled={closingJobId === job.id}
+                                                        onClick={() => handleCloseJob(job)}
+                                                        title="Đóng tin tuyển dụng"
+                                                    >
+                                                        <i className="bi bi-x-circle me-1"></i>
+                                                        {closingJobId === job.id ? 'Đang đóng...' : 'Đóng tin'}
+                                                    </button>
+                                                )}
+                                            </div>
                                         </td>
                                     </tr>
                                 ))
