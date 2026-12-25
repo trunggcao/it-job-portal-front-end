@@ -55,9 +55,11 @@ function MainLayout() {
                             <li className="nav-item">
                                 <Link className="nav-link" to="/">Trang chủ</Link>
                             </li>
-                            <li className="nav-item">
-                                <Link className="nav-link" to="/jobs">Việc làm</Link>
-                            </li>
+                            {currentUser?.role !== 'ROLE_EMPLOYER' && (
+                                <li className="nav-item">
+                                    <Link className="nav-link" to="/jobs">Việc làm</Link>
+                                </li>
+                            )}
                             <li className="nav-item">
                                 <Link className="nav-link" to="/companies">Công ty</Link>
                             </li>

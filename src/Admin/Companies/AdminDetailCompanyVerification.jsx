@@ -14,7 +14,8 @@ function AdminDetailCompanyVerification() {
     const [loading, setLoading] = useState(true);
     const [actionLoading, setActionLoading] = useState(false);
 
-    // === State xử lý tương tác Từ chối ===
+    // === State xử lý tương tác Từ chối & Modal xác thực ===
+    const [showApproveModal, setShowApproveModal] = useState(false);
     const [showRejectInput, setShowRejectInput] = useState(false);
     const [rejectReason, setRejectReason] = useState('');
 
@@ -65,11 +66,10 @@ function AdminDetailCompanyVerification() {
 
     // --- Hàm xử lý phê duyệt hồ sơ ---
     const handleApprove = async () => {
-        if (!window.confirm("Bạn có chắc chắn muốn PHÊ DUYỆT cho doanh nghiệp này không?")) return;
-
         try {
             setActionLoading(true);
             await apiService.approveVerificationRequest(id);
+            setShowApproveModal(false);
             toast.success("Đã phê duyệt yêu cầu xác thực thành công!");
             fetchDetailData(); // Tải lại toàn bộ dữ liệu bao gồm cả lịch sử mới cập nhật
         } catch (error) {
@@ -311,7 +311,7 @@ function AdminDetailCompanyVerification() {
                                         type="button"
                                         className="btn btn-success flex-grow-1 py-2 fw-bold shadow-sm"
                                         disabled={actionLoading}
-                                        onClick={handleApprove}
+                                        onClick={() => setShowApproveModal(true)}
                                     >
                                         <i className="bi bi-check-lg me-1"></i> Xác nhận Duyệt
                                     </button>
@@ -430,6 +430,68 @@ function AdminDetailCompanyVerification() {
                     </div>
                 )}
             </div>
+
+            {showApproveModal && (
+                <>
+                    <div
+                        className="modal fade show d-block"
+                        tabIndex="-1"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="approveCompanyModalLabel"
+                        style={{ backgroundColor: 'rgba(0, 0, 0, 0.5)' }}
+                        onClick={() => { if (!actionLoading) setShowApproveModal(false); }}
+                    >
+                        <div className="modal-dialog modal-dialog-centered" onClick={(e) => e.stopPropagation()}>
+                            <div className="modal-content border-0 shadow-lg" style={{ borderRadius: '12px' }}>
+                                <div className="modal-header border-bottom-0 pb-0">
+                                    <h5 className="modal-title fw-bold text-dark" id="approveCompanyModalLabel">
+                                        <i className="bi bi-patch-check-fill text-success me-2"></i>
+                                        Xác nhận xác thực công ty
+                                    </h5>
+                                    <button
+                                        type="button"
+                                        className="btn-close"
+                                        aria-label="Close"
+                                        disabled={actionLoading}
+                                        onClick={() => setShowApproveModal(false)}
+                                    ></button>
+                                </div>
+                                <div className="modal-body py-3 text-secondary">
+                                    Bạn có chắc chắn muốn xác thực cho doanh nghiệp{' '}
+                                    <strong className="text-dark">{requestDetail.companyName}</strong> không?
+                                </div>
+                                <div className="modal-footer border-top-0 pt-0">
+                                    <button
+                                        type="button"
+                                        className="btn btn-sm btn-light border fw-medium px-3"
+                                        disabled={actionLoading}
+                                        onClick={() => setShowApproveModal(false)}
+                                    >
+                                        Hủy bỏ
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="btn btn-sm btn-success fw-semibold px-4"
+                                        disabled={actionLoading}
+                                        onClick={handleApprove}
+                                    >
+                                        {actionLoading ? (
+                                            <>
+                                                <span className="spinner-border spinner-border-sm me-1" role="status"></span>
+                                                Đang xử lý...
+                                            </>
+                                        ) : (
+                                            "Xác nhận"
+                                        )}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="modal-backdrop fade show"></div>
+                </>
+            )}
 
         </div>
     )

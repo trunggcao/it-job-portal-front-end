@@ -232,29 +232,34 @@ function HomePage() {
                             </div>
 
                             <div className="row g-3">
-                                {blogs.map((blog) => (
-                                    <div className="col-md-4" key={blog.id}>
-                                        <article className="home-blog-card">
-                                            <div className="home-blog-image">
-                                                {blog.imageUrl || blog.thumbnailUrl ? (
-                                                    <img
-                                                        src={blog.imageUrl || blog.thumbnailUrl}
-                                                        alt={blog.title}
-                                                    />
-                                                ) : (
-                                                    <i className="bi bi-newspaper"></i>
-                                                )}
-                                            </div>
-                                            <div className="home-blog-content">
-                                                <small>{formatDateTime(blog.time)}</small>
-                                                <h3>
-                                                    <Link to={`/blogs/${blog.id}`}>{blog.title}</Link>
-                                                </h3>
-                                                <p>{blog.summary || blog.content || 'Khám phá nội dung mới nhất trong lĩnh vực công nghệ.'}</p>
-                                            </div>
-                                        </article>
-                                    </div>
-                                ))}
+                                {blogs.map((blog) => {
+                                    const blogImageUrl = blog.image || blog.imageUrl || blog.thumbnailUrl;
+                                    const hasValidImage = typeof blogImageUrl === 'string' && (blogImageUrl.startsWith('http://') || blogImageUrl.startsWith('https://'));
+
+                                    return (
+                                        <div className="col-md-4" key={blog.id}>
+                                            <article className="home-blog-card">
+                                                <div className="home-blog-image">
+                                                    {hasValidImage ? (
+                                                        <img
+                                                            src={blogImageUrl}
+                                                            alt={blog.title}
+                                                        />
+                                                    ) : (
+                                                        <i className="bi bi-newspaper"></i>
+                                                    )}
+                                                </div>
+                                                <div className="home-blog-content">
+                                                    <small>{formatDateTime(blog.time)}</small>
+                                                    <h3>
+                                                        <Link to={`/blogs/${blog.id}`}>{blog.title}</Link>
+                                                    </h3>
+                                                    <p>{blog.summary || blog.content || 'Khám phá nội dung mới nhất trong lĩnh vực công nghệ.'}</p>
+                                                </div>
+                                            </article>
+                                        </div>
+                                    );
+                                })}
                             </div>
                         </div>
                     </section>

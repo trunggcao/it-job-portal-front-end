@@ -310,16 +310,9 @@ function JobDetailPage() {
                                 <h6 className="fw-bold text-primary mb-1"><i className="bi bi-patch-check-fill me-1"></i> {job.companyName || "Công ty công nghệ"}</h6>
                                 <p className="text-muted small mb-3">{job.companyDescription || "Đơn vị tuyển dụng công nghệ uy tín"}</p>
 
-                                <div className="small text-secondary mb-2">
+                                <div className="small text-secondary mb-0">
                                     <i className="bi bi-geo-alt-fill me-2 text-muted"></i>{job.companyAddress || job.location}
                                 </div>
-                                <div className="small text-secondary mb-3">
-                                    <i className="bi bi-globe me-2 text-muted"></i>{job.companyWebsite || "https://example.com"}
-                                </div>
-                                <hr className="my-3" />
-                                <a href="#" className="btn btn-outline-primary btn-sm w-100 fw-medium">
-                                    Xem trang công ty <i className="bi bi-box-arrow-up-right ms-1"></i>
-                                </a>
                             </div>
 
                         </div>
