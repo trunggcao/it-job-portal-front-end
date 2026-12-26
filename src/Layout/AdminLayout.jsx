@@ -1,13 +1,31 @@
-import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
+import { Outlet, Link, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import './AdminLayout.css';
+
+function parseStoredUser(raw) {
+    if (!raw) return null;
+    try {
+        return JSON.parse(raw);
+    } catch {
+        return null;
+    }
+}
 
 function AdminLayout() {
     const navigate = useNavigate();
     const location = useLocation();
 
     // LẤY THÔNG TIN ĐĂNG NHẬP TỪ LOCALSTORAGE
-    const userRaw = localStorage.getItem('user');
-    const currentUser = userRaw ? JSON.parse(userRaw) : null;
+    const token = localStorage.getItem('token');
+    const currentUser = parseStoredUser(localStorage.getItem('user'));
+    const currentRole = localStorage.getItem('role') || currentUser?.role;
+
+    if (!token) {
+        return <Navigate to="/login" replace />;
+    }
+
+    if (currentRole !== 'ROLE_ADMIN') {
+        return <Navigate to="/" replace />;
+    }
 
     // HÀM XỬ LÝ ĐĂNG XUẤT
     const handleLogout = (e) => {

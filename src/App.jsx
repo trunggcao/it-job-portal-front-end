@@ -6,6 +6,7 @@ import CompanyListPage from './Company/CompanyListPage';
 import CompanyDetailPage from './Company/CompanyDetailPage';
 import RegisterPage from './Auth/RegisterPage';
 import LoginPage from './Auth/LoginPage';
+import ActivateAccountPage from './Auth/ActivateAccountPage';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
@@ -38,27 +39,33 @@ import AdminPaymenPackages from './Admin/Payment/AdminPaymenPackages';
 import AdminPaymentTransactions from './Admin/Payment/AdminPaymentTransactions';
 import HomePage from './Home/HomePage';
 
-// Component bọc bảo vệ Route phân quyền
-const EmployerRoute = ({ children }) => {
+// Component bọc bảo vệ Route phân quyền theo vai trò
+const RoleRoute = ({ allowedRole, children }) => {
   const token = localStorage.getItem('token');
   const role = localStorage.getItem('role');
 
-  if (!token || role !== 'ROLE_EMPLOYER') {
-    // Nếu không có quyền hoặc chưa đăng nhập, điều hướng sang trang login
-    return <Navigate to="/login" replace />;
-  }
-  return children;
-};
-
-const PrivateRoute = ({ children }) => {
-  const token = localStorage.getItem('token');
-
   if (!token) {
-    // Nếu chưa đăng nhập (không có token), đá ngay sang trang login
     return <Navigate to="/login" replace />;
   }
+
+  if (allowedRole && role !== allowedRole) {
+    return <Navigate to="/" replace />;
+  }
+
   return children;
 };
+
+const EmployerRoute = ({ children }) => (
+  <RoleRoute allowedRole="ROLE_EMPLOYER">{children}</RoleRoute>
+);
+
+const AdminRoute = ({ children }) => (
+  <RoleRoute allowedRole="ROLE_ADMIN">{children}</RoleRoute>
+);
+
+const PrivateRoute = ({ children }) => (
+  <RoleRoute>{children}</RoleRoute>
+);
 
 function App() {
   return (
@@ -88,6 +95,7 @@ function App() {
           {/* Xác thực tài khoản */}
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/activate" element={<ActivateAccountPage />} />
 
           {/*Route trang Hồ sơ cá nhân (Yêu cầu đăng nhập mới xem được) */}
           <Route path="/profile" element={
@@ -172,7 +180,11 @@ function App() {
 
 
         {/* Trang Admin */}
-        <Route path="/admin" element={<AdminLayout />}>
+        <Route path="/admin" element={
+          <AdminRoute>
+            <AdminLayout />
+          </AdminRoute>
+        }>
           <Route index element={<Navigate to="users" replace />} />
           <Route path="users" element={<AdminUsers />} />
           <Route path="jobs" element={<AdminJobs />} />

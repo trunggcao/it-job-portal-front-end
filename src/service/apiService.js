@@ -60,6 +60,9 @@ const apiService = {
 
         return axiosClient.post('/register', userDTO);
     },
+    activateAccount: (token) => {
+        return axiosClient.get('/activate', { params: { token } });
+    },
     login: (authDTO) => {
         return axiosClient.post('/login', authDTO);
     },
