@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SkillController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.example.itjobportal.controller</a> &gt; <span class="el_source">SkillController.java</span></div><h1>SkillController.java</h1><pre class="source lang-java linenums">package com.example.itjobportal.controller;
+
+import com.example.itjobportal.dto.SkillDTO;
+import com.example.itjobportal.service.SkillService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping(&quot;/skills&quot;)
+public class SkillController {
+
+    private final SkillService skillService;
+
+    @PostMapping()
+    public ResponseEntity&lt;SkillDTO&gt; createSkill(@Valid @RequestBody SkillDTO skillDTO){
+<span class="nc" id="L22">        SkillDTO newSkill = skillService.createSkill(skillDTO);</span>
+<span class="nc" id="L23">        return ResponseEntity.status(HttpStatus.CREATED).body(newSkill);</span>
+    }
+
+    @GetMapping()
+    public ResponseEntity&lt;List&lt;SkillDTO&gt;&gt; getAll(){
+<span class="nc" id="L28">        List&lt;SkillDTO&gt; skills = skillService.getAllSkill();</span>
+<span class="nc" id="L29">        return ResponseEntity.status(HttpStatus.OK).body(skills);</span>
+    }
+
+    @PutMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;SkillDTO&gt; updateSkill(@PathVariable Long id, @Valid @RequestBody SkillDTO skillDTO){
+<span class="nc" id="L34">        SkillDTO skillUpdated = skillService.updateSkill(id,skillDTO);</span>
+<span class="nc" id="L35">        return ResponseEntity.status(HttpStatus.OK).body(skillUpdated);</span>
+    }
+
+    @GetMapping(&quot;/search&quot;)
+    public ResponseEntity&lt;List&lt;SkillDTO&gt;&gt; findByName(@RequestParam String keyword){
+<span class="nc" id="L40">        List&lt;SkillDTO&gt; skills = skillService.findByNameContainingIgnoreCase(keyword);</span>
+<span class="nc" id="L41">        return ResponseEntity.status(HttpStatus.OK).body(skills);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StripeService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.example.itjobportal.service</a> &gt; <span class="el_source">StripeService.java</span></div><h1>StripeService.java</h1><pre class="source lang-java linenums">package com.example.itjobportal.service;
+
+import com.example.itjobportal.dto.PaymentStatusResponse;
+import com.example.itjobportal.dto.StripeRequest;
+import com.example.itjobportal.dto.StripeResponse;
+import com.example.itjobportal.entity.PaymentPackage;
+import com.example.itjobportal.entity.PaymentTransaction;
+import com.example.itjobportal.entity.User;
+import com.example.itjobportal.repository.PaymentPackageRepository;
+import com.example.itjobportal.repository.PaymentTransactionRepository;
+import com.example.itjobportal.repository.UserRepository;
+import com.stripe.Stripe;
+import com.stripe.exception.StripeException;
+import com.stripe.model.checkout.Session;
+import com.stripe.param.checkout.SessionCreateParams;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.security.Principal;
+import java.util.Map;
+import java.util.Optional;
+
+@Service
+@RequiredArgsConstructor
+public class StripeService {
+
+    @Value(&quot;${stripe.secretKey}&quot;)
+    private String secretKey;
+
+    @Value(&quot;${stripe.success-url:http://localhost:3000/payment/success?session_id={CHECKOUT_SESSION_ID}}&quot;)
+    private String successUrl;
+
+    @Value(&quot;${stripe.cancel-url:http://localhost:3000/payment/cancel}&quot;)
+    private String cancelUrl;
+
+    private final PaymentPackageRepository packageRepository;
+    private final UserRepository userRepository;
+    private final PaymentTransactionRepository transactionRepository;
+    private final PaymentWebhookService paymentWebhookService;
+
+
+    public StripeResponse checkout(StripeRequest stripeRequest, Principal principal){
+<span class="nc" id="L47">        Stripe.apiKey= secretKey;</span>
+
+        //find user
+<span class="nc" id="L50">        String email = principal.getName();</span>
+<span class="nc" id="L51">        User currentUser = userRepository.findByEmail(email)</span>
+<span class="nc" id="L52">                .orElseThrow(() -&gt; new RuntimeException(&quot;User not found with email: &quot; + email));</span>
+
+        // payment package
+<span class="nc" id="L55">        PaymentPackage selectedPackage = packageRepository.findById(stripeRequest.getPackageId())</span>
+<span class="nc" id="L56">                .orElseThrow(() -&gt; new RuntimeException(&quot;PaymentPackage is not exist&quot;));</span>
+
+<span class="nc bnc" id="L58" title="All 2 branches missed.">        if (Boolean.FALSE.equals(selectedPackage.getIsActive())) {</span>
+<span class="nc" id="L59">            throw new RuntimeException(&quot;this PaymentPackage is not available&quot;);</span>
+        }
+
+<span class="nc" id="L62">        SessionCreateParams.LineItem.PriceData.ProductData productData = SessionCreateParams.LineItem.PriceData.ProductData.builder()</span>
+<span class="nc" id="L63">                .setName(selectedPackage.getName()).build();</span>
+
+<span class="nc" id="L65">        SessionCreateParams.LineItem.PriceData priceData = SessionCreateParams.LineItem.PriceData.builder()</span>
+<span class="nc bnc" id="L66" title="All 2 branches missed.">                .setCurrency(stripeRequest.getCurrency() == null ? &quot;vnd&quot; : stripeRequest.getCurrency())</span>
+<span class="nc" id="L67">                .setUnitAmount(selectedPackage.getPrice().longValue())</span>
+<span class="nc" id="L68">                .setProductData(productData)</span>
+<span class="nc" id="L69">                .build();</span>
+
+<span class="nc" id="L71">        SessionCreateParams.LineItem lineItem = SessionCreateParams.LineItem.builder()</span>
+<span class="nc bnc" id="L72" title="All 2 branches missed.">                .setQuantity(stripeRequest.getQuantity() != null ? stripeRequest.getQuantity() : 1L)</span>
+<span class="nc" id="L73">                .setPriceData(priceData)</span>
+<span class="nc" id="L74">                .build();</span>
+
+<span class="nc" id="L76">        SessionCreateParams params = SessionCreateParams.builder()</span>
+<span class="nc" id="L77">                .setMode(SessionCreateParams.Mode.PAYMENT)</span>
+<span class="nc" id="L78">                .setSuccessUrl(successUrl)</span>
+<span class="nc" id="L79">                .setCancelUrl(cancelUrl)</span>
+<span class="nc" id="L80">                .addLineItem(lineItem)</span>
+
+<span class="nc" id="L82">                .putMetadata(&quot;userId&quot;, String.valueOf(currentUser.getId()))</span>
+<span class="nc" id="L83">                .putMetadata(&quot;packageId&quot;, String.valueOf(selectedPackage.getId()))</span>
+<span class="nc" id="L84">                .putMetadata(&quot;points&quot;, String.valueOf(selectedPackage.getPoints()))</span>
+<span class="nc" id="L85">                .putMetadata(&quot;packageName&quot;, selectedPackage.getName())</span>
+<span class="nc" id="L86">                .build();</span>
+
+<span class="nc" id="L88">        Session session=null;</span>
+
+        try {
+<span class="nc" id="L91">            session = Session.create(params);</span>
+<span class="nc" id="L92">        } catch (StripeException ex){</span>
+<span class="nc" id="L93">            return StripeResponse.builder()</span>
+<span class="nc" id="L94">                    .status(&quot;FAILED&quot;)</span>
+<span class="nc" id="L95">                    .message(ex.getMessage())</span>
+<span class="nc" id="L96">                    .build();</span>
+<span class="nc" id="L97">        }</span>
+
+<span class="nc" id="L99">        return StripeResponse.builder()</span>
+<span class="nc" id="L100">                .status(&quot;SUCCESS&quot;)</span>
+<span class="nc" id="L101">                .message(&quot;Payment session create&quot;)</span>
+<span class="nc" id="L102">                .sessionId(session.getId())</span>
+<span class="nc" id="L103">                .sessionUrl(session.getUrl())</span>
+<span class="nc" id="L104">                .build();</span>
+
+
+    }
+
+    /**
+     * Verifies Stripe checkout session status and ensures paid sessions are fulfilled idempotently.
+     */
+    public PaymentStatusResponse getCheckoutStatus(String sessionId, Principal principal) {
+<span class="pc bpc" id="L113" title="1 of 4 branches missed.">        if (sessionId == null || sessionId.isBlank()) {</span>
+<span class="fc" id="L114">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;sessionId must not be blank&quot;);</span>
+        }
+<span class="fc" id="L116">        String cleanSessionId = sessionId.trim();</span>
+<span class="fc" id="L117">        User currentUser = userRepository.findByEmail(principal.getName())</span>
+<span class="pc" id="L118">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;User not found&quot;));</span>
+
+<span class="fc" id="L120">        Optional&lt;PaymentTransaction&gt; existingTx = transactionRepository.findByStripeSessionIdWithUser(cleanSessionId);</span>
+<span class="pc bpc" id="L121" title="1 of 2 branches missed.">        if (existingTx.isPresent()) {</span>
+<span class="fc" id="L122">            return buildResponseFromTransaction(existingTx.get(), currentUser);</span>
+        }
+
+<span class="nc" id="L125">        Stripe.apiKey = secretKey;</span>
+        Session session;
+        try {
+<span class="nc" id="L128">            session = Session.retrieve(cleanSessionId);</span>
+<span class="nc" id="L129">        } catch (StripeException ex) {</span>
+<span class="nc" id="L130">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Invalid or unknown payment session&quot;);</span>
+<span class="nc" id="L131">        }</span>
+
+<span class="nc" id="L133">        Map&lt;String, String&gt; metadata = session.getMetadata();</span>
+<span class="nc bnc" id="L134" title="All 2 branches missed.">        String ownerUserId = metadata != null ? metadata.get(&quot;userId&quot;) : null;</span>
+<span class="nc bnc" id="L135" title="All 4 branches missed.">        if (ownerUserId == null || !ownerUserId.equals(String.valueOf(currentUser.getId()))) {</span>
+<span class="nc" id="L136">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;You do not have permission to view this payment session&quot;);</span>
+        }
+
+<span class="nc bnc" id="L139" title="All 2 branches missed.">        if (&quot;paid&quot;.equalsIgnoreCase(session.getPaymentStatus())</span>
+<span class="nc bnc" id="L140" title="All 2 branches missed.">                &amp;&amp; &quot;complete&quot;.equalsIgnoreCase(session.getStatus())) {</span>
+            try {
+<span class="nc" id="L142">                paymentWebhookService.fulfillOrderDirectly(</span>
+<span class="nc" id="L143">                        session.getId(),</span>
+<span class="nc bnc" id="L144" title="All 2 branches missed.">                        session.getAmountTotal() != null ? session.getAmountTotal() : 0L,</span>
+<span class="nc bnc" id="L145" title="All 2 branches missed.">                        session.getCurrency() != null ? session.getCurrency() : &quot;vnd&quot;,</span>
+                        metadata
+                );
+<span class="nc" id="L148">            } catch (DataIntegrityViolationException ignored) {</span>
+                // Concurrent webhook already fulfilled this session; re-read committed transaction below.
+<span class="nc" id="L150">            }</span>
+
+<span class="nc" id="L152">            PaymentTransaction fulfilledTx = transactionRepository.findByStripeSessionIdWithUser(cleanSessionId)</span>
+<span class="nc" id="L153">                    .orElseThrow(() -&gt; new ResponseStatusException(</span>
+                            HttpStatus.INTERNAL_SERVER_ERROR,
+                            &quot;Payment was processed but transaction record could not be loaded&quot;
+                    ));
+<span class="nc" id="L157">            return buildResponseFromTransaction(fulfilledTx, fulfilledTx.getUser());</span>
+        }
+
+<span class="nc bnc" id="L160" title="All 2 branches missed.">        if (&quot;expired&quot;.equalsIgnoreCase(session.getStatus())) {</span>
+<span class="nc" id="L161">            return PaymentStatusResponse.builder()</span>
+<span class="nc" id="L162">                    .sessionId(cleanSessionId)</span>
+<span class="nc" id="L163">                    .status(&quot;FAILED&quot;)</span>
+<span class="nc" id="L164">                    .message(&quot;Payment session has expired&quot;)</span>
+<span class="nc" id="L165">                    .currentPoints(currentUser.getPoints())</span>
+<span class="nc" id="L166">                    .build();</span>
+        }
+
+<span class="nc" id="L169">        return PaymentStatusResponse.builder()</span>
+<span class="nc" id="L170">                .sessionId(cleanSessionId)</span>
+<span class="nc" id="L171">                .status(&quot;PENDING&quot;)</span>
+<span class="nc" id="L172">                .message(&quot;Payment is not completed yet&quot;)</span>
+<span class="nc" id="L173">                .currentPoints(currentUser.getPoints())</span>
+<span class="nc" id="L174">                .build();</span>
+    }
+
+    private PaymentStatusResponse buildResponseFromTransaction(PaymentTransaction tx, User currentUser) {
+<span class="fc bfc" id="L178" title="All 2 branches covered.">        if (!tx.getUser().getId().equals(currentUser.getId())) {</span>
+<span class="fc" id="L179">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;You do not have permission to view this payment session&quot;);</span>
+        }
+<span class="pc bpc" id="L181" title="1 of 2 branches missed.">        int points = tx.getUser().getPoints() != null ? tx.getUser().getPoints() : 0;</span>
+<span class="fc" id="L182">        return PaymentStatusResponse.builder()</span>
+<span class="fc" id="L183">                .sessionId(tx.getStripeSessionId())</span>
+<span class="fc" id="L184">                .status(tx.getStatus().name())</span>
+<span class="fc" id="L185">                .message(&quot;Payment completed successfully&quot;)</span>
+<span class="fc" id="L186">                .packageName(tx.getPackageName())</span>
+<span class="fc" id="L187">                .pointsAwarded(tx.getPointsAwarded())</span>
+<span class="fc" id="L188">                .amount(tx.getAmount())</span>
+<span class="fc" id="L189">                .currency(tx.getCurrency())</span>
+<span class="fc" id="L190">                .currentPoints(points)</span>
+<span class="fc" id="L191">                .createdAt(tx.getCreatedAt())</span>
+<span class="fc" id="L192">                .build();</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

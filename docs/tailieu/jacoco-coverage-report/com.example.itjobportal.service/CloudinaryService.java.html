@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CloudinaryService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.example.itjobportal.service</a> &gt; <span class="el_source">CloudinaryService.java</span></div><h1>CloudinaryService.java</h1><pre class="source lang-java linenums">package com.example.itjobportal.service;
+
+import com.cloudinary.Cloudinary;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+
+@Service
+@RequiredArgsConstructor
+public class CloudinaryService {
+
+<span class="fc" id="L19">    private static final Set&lt;String&gt; ALLOWED_IMAGE_EXTENSIONS = Set.of(&quot;.jpg&quot;, &quot;.jpeg&quot;, &quot;.png&quot;, &quot;.webp&quot;, &quot;.gif&quot;);</span>
+
+    private final Cloudinary cloudinary;
+
+    public void validateImageFile(MultipartFile file) {
+<span class="pc bpc" id="L24" title="1 of 4 branches missed.">        if (file == null || file.isEmpty()) {</span>
+<span class="fc" id="L25">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Uploaded image file must not be empty&quot;);</span>
+        }
+<span class="fc" id="L27">        String contentType = file.getContentType();</span>
+<span class="fc" id="L28">        String filename = file.getOriginalFilename();</span>
+<span class="pc bpc" id="L29" title="2 of 4 branches missed.">        boolean hasFilename = filename != null &amp;&amp; !filename.isBlank();</span>
+<span class="pc bpc" id="L30" title="1 of 4 branches missed.">        boolean isImageContentType = contentType != null &amp;&amp; contentType.toLowerCase().startsWith(&quot;image/&quot;);</span>
+<span class="fc" id="L31">        boolean isOctetStream = &quot;application/octet-stream&quot;.equalsIgnoreCase(contentType);</span>
+<span class="pc bpc" id="L32" title="1 of 2 branches missed.">        boolean hasAllowedExtension = hasFilename &amp;&amp; ALLOWED_IMAGE_EXTENSIONS.stream()</span>
+<span class="fc bfc" id="L33" title="All 2 branches covered.">                .anyMatch(ext -&gt; filename.toLowerCase().endsWith(ext));</span>
+
+<span class="pc bpc" id="L35" title="1 of 4 branches missed.">        if (hasFilename &amp;&amp; !hasAllowedExtension) {</span>
+<span class="fc" id="L36">            throw new ResponseStatusException(</span>
+                    HttpStatus.BAD_REQUEST,
+                    &quot;Only image files (JPG, JPEG, PNG, WEBP, GIF) are allowed&quot;
+            );
+        }
+<span class="pc bpc" id="L41" title="3 of 8 branches missed.">        if (!isImageContentType &amp;&amp; !(hasAllowedExtension &amp;&amp; (contentType == null || isOctetStream))) {</span>
+<span class="nc" id="L42">            throw new ResponseStatusException(</span>
+                    HttpStatus.BAD_REQUEST,
+                    &quot;Only image files (JPG, JPEG, PNG, WEBP, GIF) are allowed&quot;
+            );
+        }
+<span class="fc" id="L47">    }</span>
+
+    public String uploadImage(MultipartFile file, String folderName) {
+<span class="nc" id="L50">        validateImageFile(file);</span>
+<span class="nc" id="L51">        return uploadFile(file, folderName);</span>
+    }
+
+    public String uploadFile(MultipartFile file, String folderName){
+<span class="nc bnc" id="L55" title="All 2 branches missed.">        if (file.isEmpty()){</span>
+<span class="nc" id="L56">            throw new RuntimeException(&quot;Empty file&quot;);</span>
+        }
+        try {
+<span class="nc" id="L59">            Map&lt;String, Object&gt; options = new HashMap&lt;&gt;();</span>
+            // it_job_portal/cvs or it_job_portal/avatars
+<span class="nc" id="L61">            options.put(&quot;folder&quot;, &quot;it_job_portal/&quot; + folderName);</span>
+
+            //
+<span class="nc" id="L64">            String contentType = file.getContentType();</span>
+<span class="nc bnc" id="L65" title="All 4 branches missed.">            if (contentType != null &amp;&amp; contentType.startsWith(&quot;image/&quot;)) {</span>
+<span class="nc" id="L66">                options.put(&quot;resource_type&quot;, &quot;image&quot;);</span>
+            } else {
+<span class="nc" id="L68">                options.put(&quot;resource_type&quot;, &quot;raw&quot;);</span>
+            }
+
+            // Đẩy dữ liệu byte của file lên Cloudinary
+<span class="nc" id="L72">            Map&lt;?, ?&gt; uploadResult = cloudinary.uploader().upload(file.getBytes(), options);</span>
+
+            // Trả về đường link URL (bắt đầu bằng https) của file trên Cloudinary
+<span class="nc" id="L75">            return (String) uploadResult.get(&quot;secure_url&quot;);</span>
+
+<span class="nc" id="L77">        } catch (IOException e) {</span>
+<span class="nc" id="L78">            throw new RuntimeException(&quot;Lỗi upload file lên Cloudinary: &quot; + e.getMessage());</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

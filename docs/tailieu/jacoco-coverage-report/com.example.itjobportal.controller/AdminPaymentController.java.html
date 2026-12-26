@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AdminPaymentController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.example.itjobportal.controller</a> &gt; <span class="el_source">AdminPaymentController.java</span></div><h1>AdminPaymentController.java</h1><pre class="source lang-java linenums">package com.example.itjobportal.controller;
+
+import com.example.itjobportal.dto.PageResponse;
+import com.example.itjobportal.dto.PaymentTransactionResponseDTO;
+import com.example.itjobportal.dto.UpdateActiveRequest;
+import com.example.itjobportal.entity.PaymentPackage;
+import com.example.itjobportal.service.PaymentPackageService;
+import com.example.itjobportal.service.PaymentTransactionService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping(&quot;/admin&quot;)
+public class AdminPaymentController {
+    private final PaymentTransactionService transactionService;
+    private final PaymentPackageService paymentPackageService;
+
+    @GetMapping(&quot;/transactions&quot;)
+    public ResponseEntity&lt;PageResponse&lt;PaymentTransactionResponseDTO&gt;&gt; getAllTransaction(
+            @RequestParam(defaultValue = &quot;0&quot;) int page,
+            @RequestParam(defaultValue = &quot;10&quot;) int size) {
+<span class="nc" id="L28">        PageResponse&lt;PaymentTransactionResponseDTO&gt; transactions = transactionService.getAllTransaction(page, size);</span>
+<span class="nc" id="L29">        return ResponseEntity.status(HttpStatus.OK).body(transactions);</span>
+    }
+    @PostMapping(&quot;/packages&quot;)
+    public ResponseEntity&lt;PaymentPackage&gt; createPaymentPackage(@Valid @RequestBody PaymentPackage paymentPackage){
+<span class="nc" id="L33">        PaymentPackage newPackage =  paymentPackageService.createPackage(paymentPackage);</span>
+<span class="nc" id="L34">        return ResponseEntity.status(HttpStatus.CREATED).body(newPackage);</span>
+    }
+
+    @GetMapping(&quot;/packages&quot;)
+    public ResponseEntity&lt;List&lt;PaymentPackage&gt;&gt; getAllPackages(){
+<span class="nc" id="L39">        List&lt;PaymentPackage&gt; newPackage =  paymentPackageService.getAllPackages();</span>
+<span class="nc" id="L40">        return ResponseEntity.status(HttpStatus.OK).body(newPackage);</span>
+    }
+
+    @PatchMapping(&quot;/packages/{id}&quot;)
+    public ResponseEntity&lt;PaymentPackage&gt; updateActiveStatus(@PathVariable Long id,
+                                                             @RequestBody UpdateActiveRequest request){
+<span class="nc" id="L46">        PaymentPackage updatedPackage = paymentPackageService.updateActiveStatus(id, request.getIsActive());</span>
+<span class="nc" id="L47">        return ResponseEntity.status(HttpStatus.OK).body(updatedPackage);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

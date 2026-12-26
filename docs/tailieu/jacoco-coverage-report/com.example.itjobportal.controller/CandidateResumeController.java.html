@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CandidateResumeController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.example.itjobportal.controller</a> &gt; <span class="el_source">CandidateResumeController.java</span></div><h1>CandidateResumeController.java</h1><pre class="source lang-java linenums">package com.example.itjobportal.controller;
+
+
+import com.example.itjobportal.dto.PageResponse;
+import com.example.itjobportal.dto.ResumeDTO;
+import com.example.itjobportal.service.ResumeService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping(&quot;/candidate/resumes&quot;)
+public class CandidateResumeController {
+
+    private final ResumeService resumeService;
+
+    @PostMapping(value = &quot;/apply/jobs/{jobId}&quot;, consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity&lt;ResumeDTO&gt; applyJobWithPdf(
+            @PathVariable Long jobId,
+            @RequestParam(&quot;file&quot;) MultipartFile file) {
+<span class="nc" id="L25">        ResumeDTO createdResume = resumeService.createResumeWithPdf(file, jobId);</span>
+<span class="nc" id="L26">        return ResponseEntity.status(HttpStatus.CREATED).body(createdResume);</span>
+    }
+
+    @PostMapping(value = &quot;/apply/jobs/{jobId}&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity&lt;ResumeDTO&gt; applyJob(
+            @PathVariable Long jobId,
+            @RequestBody ResumeDTO resumeDTO) {
+
+<span class="nc" id="L34">        ResumeDTO createdResume = resumeService.createResume(resumeDTO, jobId);</span>
+
+<span class="nc" id="L36">        return ResponseEntity.status(HttpStatus.CREATED).body(createdResume);</span>
+    }
+
+    @GetMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;ResumeDTO&gt; findById(@PathVariable Long id){
+<span class="nc" id="L41">        ResumeDTO resume = resumeService.findById(id);</span>
+<span class="nc" id="L42">        return ResponseEntity.status(HttpStatus.OK).body(resume);</span>
+    }
+
+    @GetMapping(&quot;/my-apply&quot;)
+    public ResponseEntity&lt;PageResponse&lt;ResumeDTO&gt;&gt; findByCurrentUserId(
+            @RequestParam(defaultValue = &quot;0&quot;) int page,
+            @RequestParam(defaultValue = &quot;10&quot;) int size){
+<span class="nc" id="L49">        PageResponse&lt;ResumeDTO&gt; resumes = resumeService.getByCurrentUserId(page, size);</span>
+<span class="nc" id="L50">        return ResponseEntity.status(HttpStatus.OK).body(resumes);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

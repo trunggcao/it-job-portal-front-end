@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CompanyService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.example.itjobportal.service</a> &gt; <span class="el_source">CompanyService.java</span></div><h1>CompanyService.java</h1><pre class="source lang-java linenums">package com.example.itjobportal.service;
+
+
+import com.example.itjobportal.dto.CompanyDTO;
+import com.example.itjobportal.dto.CompanyVerificationDTO;
+import com.example.itjobportal.dto.PageResponse;
+import com.example.itjobportal.entity.Company;
+import com.example.itjobportal.entity.CompanyVerification;
+import com.example.itjobportal.entity.User;
+import com.example.itjobportal.enums.EUserRole;
+import com.example.itjobportal.repository.CompanyRepository;
+import com.example.itjobportal.repository.JobRepository;
+import com.example.itjobportal.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.LocalDate;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+@Service
+@RequiredArgsConstructor
+public class CompanyService {
+
+    private final CompanyRepository companyRepository;
+    private final UserRepository userRepository;
+    private final JobRepository jobRepository;
+    private final UserService userService;
+    private final CloudinaryService cloudinaryService;
+
+    private String normalizeLogoUrl(String logoUrl) {
+<span class="pc bpc" id="L41" title="1 of 4 branches missed.">        return (logoUrl == null || logoUrl.isBlank()) ? null : logoUrl.trim();</span>
+    }
+
+    public Company toEnity(CompanyDTO companyDTO, List&lt;CompanyVerification&gt; companyVerifications){
+<span class="fc" id="L45">        Company company = Company.builder()</span>
+<span class="fc" id="L46">                .id(companyDTO.getId())</span>
+<span class="fc" id="L47">                .companyName(companyDTO.getCompanyName())</span>
+<span class="fc" id="L48">                .address(companyDTO.getAddress())</span>
+<span class="fc" id="L49">                .description(companyDTO.getDescription())</span>
+<span class="fc" id="L50">                .website(companyDTO.getWebsite())</span>
+<span class="fc" id="L51">                .logoUrl(normalizeLogoUrl(companyDTO.getLogoUrl()))</span>
+<span class="pc bpc" id="L52" title="1 of 2 branches missed.">                .active(companyDTO.getActive() != null ? companyDTO.getActive() : false)</span>
+<span class="fc" id="L53">                .companyVerifications(companyVerifications)</span>
+<span class="fc" id="L54">                .createdAt(companyDTO.getCreatedAt())</span>
+<span class="fc" id="L55">                .updatedAt(companyDTO.getUpdatedAt())</span>
+<span class="fc" id="L56">                .build();</span>
+<span class="pc bpc" id="L57" title="1 of 2 branches missed.">        if (companyDTO.getEmployerId() != null) {</span>
+<span class="nc" id="L58">            User employer = userRepository.findById(companyDTO.getEmployerId()).orElse(null);</span>
+<span class="nc" id="L59">            company.setEmployer(employer);</span>
+        }
+<span class="fc" id="L61">        return company;</span>
+    }
+
+    public CompanyDTO toDTO(Company company){
+<span class="fc" id="L65">        return toDTO(company, 0L);</span>
+    }
+
+    public CompanyDTO toDTO(Company company, Long activeJobCount){
+<span class="fc" id="L69">        return CompanyDTO.builder()</span>
+<span class="fc" id="L70">                .id(company.getId())</span>
+<span class="fc" id="L71">                .companyName(company.getCompanyName())</span>
+<span class="fc" id="L72">                .address(company.getAddress())</span>
+<span class="fc" id="L73">                .description(company.getDescription())</span>
+<span class="fc" id="L74">                .website(company.getWebsite())</span>
+<span class="fc" id="L75">                .logoUrl(normalizeLogoUrl(company.getLogoUrl()))</span>
+<span class="fc" id="L76">                .active(company.isActive())</span>
+<span class="pc bpc" id="L77" title="1 of 2 branches missed.">                .activeJobCount(activeJobCount != null ? activeJobCount : 0L)</span>
+<span class="pc bpc" id="L78" title="1 of 2 branches missed.">                .employerId(company.getEmployer() != null ? company.getEmployer().getId() : null)</span>
+<span class="fc" id="L79">                .createdAt(company.getCreatedAt())</span>
+<span class="fc" id="L80">                .updatedAt(company.getUpdatedAt())</span>
+
+                //companyVerifications
+<span class="pc bpc" id="L83" title="1 of 2 branches missed.">                .companyVerifications(company.getCompanyVerifications() == null ? new java.util.ArrayList&lt;&gt;() :</span>
+<span class="fc" id="L84">                        company.getCompanyVerifications().stream()</span>
+<span class="pc" id="L85">                                .map(c -&gt; CompanyVerificationDTO.builder()</span>
+<span class="nc" id="L86">                                        .id(c.getId())</span>
+<span class="nc bnc" id="L87" title="All 2 branches missed.">                                        .status(c.getStatus() != null ? c.getStatus().name() : null)</span>
+<span class="nc" id="L88">                                        .taxCode(c.getTaxCode())</span>
+<span class="nc" id="L89">                                        .businessLicenseUrl(c.getBusinessLicenseUrl())</span>
+<span class="nc" id="L90">                                        .businessLicenseUrls(CompanyVerificationService.resolveBusinessLicenseUrls(c))</span>
+<span class="nc" id="L91">                                        .rejectReason(c.getRejectReason())</span>
+<span class="nc" id="L92">                                        .companyId(company.getId())</span>
+<span class="nc" id="L93">                                        .companyName(company.getCompanyName())</span>
+<span class="nc" id="L94">                                        .createdAt(c.getCreatedAt())</span>
+<span class="nc" id="L95">                                        .build())</span>
+<span class="fc" id="L96">                                .toList())</span>
+<span class="fc" id="L97">                .build();</span>
+    }
+
+    @Transactional
+    public CompanyDTO createCompany(CompanyDTO companyDTO){
+<span class="nc" id="L102">        return createCompany(companyDTO, null);</span>
+    }
+
+    @Transactional
+    public CompanyDTO createCompany(CompanyDTO companyDTO, MultipartFile logoFile){
+<span class="fc" id="L107">        User employer = resolveEmployerForCreate(companyDTO);</span>
+<span class="fc bfc" id="L108" title="All 2 branches covered.">        if (employer.getRole() != EUserRole.ROLE_EMPLOYER) {</span>
+<span class="fc" id="L109">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;Tài khoản của bạn không có quyền đăng ký thông tin công ty!&quot;);</span>
+        }
+<span class="fc bfc" id="L111" title="All 2 branches covered.">        if (employer.getCompany() != null) {</span>
+<span class="fc" id="L112">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Mỗi tài khoản nhà tuyển dụng chỉ được phép quản lý duy nhất 1 công ty!&quot;);</span>
+        }
+
+<span class="fc" id="L115">        String logoUrl = normalizeLogoUrl(companyDTO.getLogoUrl());</span>
+<span class="pc bpc" id="L116" title="2 of 4 branches missed.">        if (logoFile != null &amp;&amp; !logoFile.isEmpty()) {</span>
+<span class="fc" id="L117">            logoUrl = cloudinaryService.uploadImage(logoFile, &quot;company_logos&quot;);</span>
+<span class="nc bnc" id="L118" title="All 6 branches missed.">        } else if (logoFile != null &amp;&amp; logoFile.getOriginalFilename() != null &amp;&amp; !logoFile.getOriginalFilename().isBlank()) {</span>
+<span class="nc" id="L119">            cloudinaryService.validateImageFile(logoFile);</span>
+        }
+
+<span class="fc" id="L122">        Company newCompany = toEnity(companyDTO,new java.util.ArrayList&lt;&gt;());</span>
+<span class="fc" id="L123">        newCompany.setEmployer(employer);</span>
+<span class="fc" id="L124">        newCompany.setLogoUrl(logoUrl);</span>
+<span class="fc" id="L125">        newCompany = companyRepository.save(newCompany);</span>
+
+<span class="fc" id="L127">        return toDTO(newCompany);</span>
+    }
+
+    private User resolveEmployerForCreate(CompanyDTO companyDTO) {
+<span class="pc bpc" id="L131" title="1 of 2 branches missed.">        if (companyDTO.getEmployerId() != null) {</span>
+<span class="nc" id="L132">            return userRepository.findById(companyDTO.getEmployerId())</span>
+<span class="nc" id="L133">                    .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Không tìm thấy tài khoản nhà tuyển dụng!&quot;));</span>
+        }
+<span class="fc" id="L135">        return userService.getCurrentUser();</span>
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse&lt;CompanyDTO&gt; getAllCompanies(int page, int size) {
+<span class="nc" id="L140">        Pageable pageable = PageResponse.buildPageable(page, size);</span>
+<span class="nc" id="L141">        Page&lt;Company&gt; companies = companyRepository.findAll(pageable);</span>
+<span class="nc" id="L142">        return mapCompanyPage(companies);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public CompanyDTO getCompanyById(Long companyId){
+<span class="nc" id="L147">        Company company = companyRepository.findById(companyId)</span>
+<span class="nc" id="L148">                .orElseThrow(()-&gt; new RuntimeException(&quot;Company not found&quot;)) ;</span>
+<span class="nc" id="L149">        return toDTO(company, fetchActiveJobCount(company));</span>
+    }
+
+    @Transactional
+    public CompanyDTO updateCompany(Long companyId, CompanyDTO companyDTO){
+<span class="nc" id="L154">        Company existingCompany = companyRepository.findById(companyId)</span>
+<span class="nc" id="L155">                .orElseThrow(()-&gt; new RuntimeException(&quot;Company not found&quot;)) ;</span>
+<span class="nc" id="L156">        existingCompany.setCompanyName(companyDTO.getCompanyName());</span>
+<span class="nc" id="L157">        existingCompany.setAddress(companyDTO.getAddress());</span>
+<span class="nc" id="L158">        existingCompany.setWebsite(companyDTO.getWebsite());</span>
+<span class="nc" id="L159">        existingCompany.setLogoUrl(normalizeLogoUrl(companyDTO.getLogoUrl()));</span>
+<span class="nc" id="L160">        existingCompany.setDescription(companyDTO.getDescription());</span>
+
+<span class="nc" id="L162">        existingCompany = companyRepository.save(existingCompany);</span>
+<span class="nc" id="L163">        return toDTO(existingCompany, fetchActiveJobCount(existingCompany));</span>
+    }
+
+    public void deleteCompany(Long companyId){
+<span class="nc" id="L167">        Company company = companyRepository.findById(companyId)</span>
+<span class="nc" id="L168">                .orElseThrow(() -&gt; new RuntimeException(&quot;Company not found&quot;));</span>
+<span class="nc" id="L169">        companyRepository.delete(company);</span>
+<span class="nc" id="L170">    }</span>
+
+    @Transactional(readOnly = true)
+    public PageResponse&lt;CompanyDTO&gt; findCompanyByNameIgnoreCase(String keyword, int page, int size) {
+<span class="nc" id="L174">        Pageable pageable = PageResponse.buildPageable(page, size);</span>
+<span class="nc bnc" id="L175" title="All 4 branches missed.">        String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();</span>
+<span class="nc" id="L176">        Page&lt;Company&gt; companies = companyRepository.searchByCompanyName(normalizedKeyword, pageable);</span>
+<span class="nc" id="L177">        return mapCompanyPage(companies);</span>
+    }
+
+    private PageResponse&lt;CompanyDTO&gt; mapCompanyPage(Page&lt;Company&gt; companies) {
+<span class="nc" id="L181">        Map&lt;Long, Long&gt; jobCounts = fetchActiveJobCounts(companies.getContent());</span>
+<span class="nc" id="L182">        return PageResponse.from(companies.map(</span>
+<span class="nc" id="L183">                company -&gt; toDTO(company, jobCounts.getOrDefault(company.getId(), 0L))));</span>
+    }
+
+    private Long fetchActiveJobCount(Company company) {
+<span class="nc bnc" id="L187" title="All 4 branches missed.">        if (company == null || company.getId() == null) {</span>
+<span class="nc" id="L188">            return 0L;</span>
+        }
+<span class="nc" id="L190">        return fetchActiveJobCounts(List.of(company)).getOrDefault(company.getId(), 0L);</span>
+    }
+
+    private Map&lt;Long, Long&gt; fetchActiveJobCounts(List&lt;Company&gt; companies) {
+<span class="nc bnc" id="L194" title="All 4 branches missed.">        if (companies == null || companies.isEmpty()) {</span>
+<span class="nc" id="L195">            return Collections.emptyMap();</span>
+        }
+<span class="nc" id="L197">        List&lt;Long&gt; companyIds = companies.stream()</span>
+<span class="nc" id="L198">                .map(Company::getId)</span>
+<span class="nc" id="L199">                .filter(Objects::nonNull)</span>
+<span class="nc" id="L200">                .toList();</span>
+<span class="nc bnc" id="L201" title="All 2 branches missed.">        if (companyIds.isEmpty()) {</span>
+<span class="nc" id="L202">            return Collections.emptyMap();</span>
+        }
+<span class="nc" id="L204">        Map&lt;Long, Long&gt; counts = new HashMap&lt;&gt;();</span>
+<span class="nc bnc" id="L205" title="All 2 branches missed.">        for (Object[] row : jobRepository.countActiveJobsByCompanyIds(companyIds, LocalDate.now())) {</span>
+<span class="nc" id="L206">            Long id = (Long) row[0];</span>
+<span class="nc" id="L207">            Long count = ((Number) row[1]).longValue();</span>
+<span class="nc" id="L208">            counts.put(id, count);</span>
+<span class="nc" id="L209">        }</span>
+<span class="nc" id="L210">        return counts;</span>
+    }
+
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CompanyController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.example.itjobportal.controller</a> &gt; <span class="el_source">CompanyController.java</span></div><h1>CompanyController.java</h1><pre class="source lang-java linenums">package com.example.itjobportal.controller;
+
+import com.example.itjobportal.dto.CompanyDTO;
+import com.example.itjobportal.dto.PageResponse;
+import com.example.itjobportal.service.CompanyService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping(&quot;/companies&quot;)
+public class CompanyController {
+
+    private final CompanyService companyService;
+
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity&lt;CompanyDTO&gt; createCompany(@Valid @RequestBody CompanyDTO companyDTO){
+<span class="nc" id="L23">        CompanyDTO newCompany = companyService.createCompany(companyDTO);</span>
+<span class="nc" id="L24">        return ResponseEntity.status(HttpStatus.CREATED).body(newCompany);</span>
+    }
+
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity&lt;CompanyDTO&gt; createCompanyWithImage(
+            @Valid @ModelAttribute CompanyDTO companyDTO,
+            @RequestParam(value = &quot;file&quot;, required = false) MultipartFile file,
+            @RequestParam(value = &quot;logo&quot;, required = false) MultipartFile logo,
+            @RequestParam(value = &quot;image&quot;, required = false) MultipartFile image) {
+<span class="nc" id="L33">        MultipartFile logoFile = resolveUploadedFile(file, logo, image);</span>
+<span class="nc" id="L34">        CompanyDTO newCompany = companyService.createCompany(companyDTO, logoFile);</span>
+<span class="nc" id="L35">        return ResponseEntity.status(HttpStatus.CREATED).body(newCompany);</span>
+    }
+
+    private MultipartFile resolveUploadedFile(MultipartFile... candidates) {
+<span class="nc" id="L39">        MultipartFile namedEmptyCandidate = null;</span>
+<span class="nc bnc" id="L40" title="All 2 branches missed.">        for (MultipartFile candidate : candidates) {</span>
+<span class="nc bnc" id="L41" title="All 2 branches missed.">            if (candidate == null) {</span>
+<span class="nc" id="L42">                continue;</span>
+            }
+<span class="nc bnc" id="L44" title="All 2 branches missed.">            if (!candidate.isEmpty()) {</span>
+<span class="nc" id="L45">                return candidate;</span>
+            }
+<span class="nc bnc" id="L47" title="All 2 branches missed.">            if (namedEmptyCandidate == null</span>
+<span class="nc bnc" id="L48" title="All 2 branches missed.">                    &amp;&amp; candidate.getOriginalFilename() != null</span>
+<span class="nc bnc" id="L49" title="All 2 branches missed.">                    &amp;&amp; !candidate.getOriginalFilename().isBlank()) {</span>
+<span class="nc" id="L50">                namedEmptyCandidate = candidate;</span>
+            }
+        }
+<span class="nc" id="L53">        return namedEmptyCandidate;</span>
+    }
+
+    @GetMapping
+    public ResponseEntity&lt;PageResponse&lt;CompanyDTO&gt;&gt; getAll(
+            @RequestParam(defaultValue = &quot;0&quot;) int page,
+            @RequestParam(defaultValue = &quot;10&quot;) int size) {
+<span class="nc" id="L60">        return ResponseEntity.ok(companyService.getAllCompanies(page, size));</span>
+    }
+
+    @GetMapping(&quot;/{companyId}&quot;)
+    public ResponseEntity&lt;CompanyDTO&gt; getCompanyById(@PathVariable Long companyId){
+<span class="nc" id="L65">        CompanyDTO company = companyService.getCompanyById(companyId);</span>
+<span class="nc" id="L66">        return ResponseEntity.status(HttpStatus.OK).body(company);</span>
+    }
+
+    @PutMapping(&quot;/{companyId}&quot;)
+    public ResponseEntity&lt;CompanyDTO&gt; updateCompany(@PathVariable Long companyId, @Valid @RequestBody CompanyDTO companyDTO){
+<span class="nc" id="L71">        CompanyDTO updateCompany = companyService.updateCompany(companyId,companyDTO);</span>
+<span class="nc" id="L72">        return ResponseEntity.ok(updateCompany);</span>
+    }
+
+    @DeleteMapping(&quot;/{companyId}&quot;)
+    public ResponseEntity&lt;Void&gt; deleteCompany(@PathVariable Long companyId){
+<span class="nc" id="L77">        companyService.deleteCompany(companyId);</span>
+<span class="nc" id="L78">        return ResponseEntity.noContent().build();</span>
+    }
+
+    @GetMapping(&quot;/search&quot;)
+    public ResponseEntity&lt;PageResponse&lt;CompanyDTO&gt;&gt; findCompanyByNameIgnoreCase(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(defaultValue = &quot;0&quot;) int page,
+            @RequestParam(defaultValue = &quot;10&quot;) int size) {
+<span class="nc" id="L86">        PageResponse&lt;CompanyDTO&gt; companies = companyService.findCompanyByNameIgnoreCase(keyword, page, size);</span>
+<span class="nc" id="L87">        return ResponseEntity.status(HttpStatus.OK).body(companies);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

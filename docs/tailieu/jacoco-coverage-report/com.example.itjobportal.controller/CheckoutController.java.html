@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CheckoutController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.example.itjobportal.controller</a> &gt; <span class="el_source">CheckoutController.java</span></div><h1>CheckoutController.java</h1><pre class="source lang-java linenums">package com.example.itjobportal.controller;
+
+import com.example.itjobportal.dto.PaymentStatusResponse;
+import com.example.itjobportal.dto.StripeRequest;
+import com.example.itjobportal.dto.StripeResponse;
+import com.example.itjobportal.entity.PaymentPackage;
+import com.example.itjobportal.repository.PaymentPackageRepository;
+import com.example.itjobportal.service.StripeService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.security.Principal;
+import java.util.List;
+
+@RestController
+@RequiredArgsConstructor
+public class CheckoutController {
+
+    private final StripeService stripeService;
+    private final PaymentPackageRepository packageRepository;
+
+    @GetMapping(&quot;/packages&quot;)
+    public ResponseEntity&lt;List&lt;PaymentPackage&gt;&gt; getActivePackages(){
+<span class="nc" id="L26">        List&lt;PaymentPackage&gt; paymentPackage = packageRepository.findByIsActiveTrue();</span>
+<span class="nc" id="L27">        return ResponseEntity.status(HttpStatus.OK).body(paymentPackage);</span>
+    }
+
+    @PostMapping(&quot;/checkout&quot;)
+    public ResponseEntity&lt;StripeResponse&gt; checkout(@RequestBody StripeRequest stripeRequest,
+                                                   Principal principal){
+<span class="nc" id="L33">        StripeResponse stripeResponse = stripeService.checkout(stripeRequest,principal);</span>
+<span class="nc" id="L34">        return ResponseEntity</span>
+<span class="nc" id="L35">                .status(HttpStatus.OK)</span>
+<span class="nc" id="L36">                .body(stripeResponse);</span>
+    }
+
+    @GetMapping(&quot;/checkout/status&quot;)
+    public ResponseEntity&lt;PaymentStatusResponse&gt; getCheckoutStatus(
+            @RequestParam(&quot;sessionId&quot;) String sessionId,
+            Principal principal) {
+<span class="nc" id="L43">        return ResponseEntity.ok(stripeService.getCheckoutStatus(sessionId, principal));</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

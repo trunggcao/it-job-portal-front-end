@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CompanyVerificationController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.example.itjobportal.controller</a> &gt; <span class="el_source">CompanyVerificationController.java</span></div><h1>CompanyVerificationController.java</h1><pre class="source lang-java linenums">package com.example.itjobportal.controller;
+
+import com.example.itjobportal.dto.CompanyVerificationDTO;
+import com.example.itjobportal.dto.PageResponse;
+import com.example.itjobportal.service.CompanyVerificationService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping(&quot;/verifications&quot;)
+public class CompanyVerificationController {
+
+    private final CompanyVerificationService companyVerificationService;
+
+    @GetMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;CompanyVerificationDTO&gt; getById(@PathVariable Long id){
+<span class="nc" id="L24">        CompanyVerificationDTO companyVerification = companyVerificationService.getById(id);</span>
+<span class="nc" id="L25">        return ResponseEntity.status(HttpStatus.OK).body(companyVerification);</span>
+    }
+
+    @PostMapping(value = &quot;/employer&quot;, consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity&lt;CompanyVerificationDTO&gt; createVerificationWithImages(
+            @RequestParam(&quot;companyId&quot;) Long companyId,
+            @RequestParam(value = &quot;employerId&quot;, required = false) Long employerId,
+            @RequestParam(&quot;taxCode&quot;) String taxCode,
+            @RequestParam(&quot;files&quot;) List&lt;MultipartFile&gt; files) {
+<span class="nc" id="L34">        CompanyVerificationDTO companyVerification = companyVerificationService.createVerificationWithImages(</span>
+                companyId, employerId, taxCode, files);
+<span class="nc" id="L36">        return ResponseEntity.status(HttpStatus.CREATED).body(companyVerification);</span>
+    }
+
+    @PostMapping(value = &quot;/employer&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity&lt;CompanyVerificationDTO&gt; createVerifications(@RequestBody CompanyVerificationDTO companyVerificationDTO){
+<span class="nc" id="L41">        CompanyVerificationDTO companyVerification = companyVerificationService.createVerification(companyVerificationDTO);</span>
+
+<span class="nc" id="L43">        return ResponseEntity.status(HttpStatus.CREATED).body(companyVerification);</span>
+
+    }
+    @GetMapping(&quot;/employer/history/{id}&quot;)
+    public ResponseEntity&lt;List&lt;CompanyVerificationDTO&gt;&gt; getHistory(@PathVariable Long id){
+<span class="nc" id="L48">        List&lt;CompanyVerificationDTO&gt; companyVerifications = companyVerificationService.getHistory(id);</span>
+
+<span class="nc" id="L50">        return ResponseEntity.status(HttpStatus.OK).body(companyVerifications);</span>
+
+    }
+
+    @GetMapping(&quot;/admin&quot;)
+    public ResponseEntity&lt;PageResponse&lt;CompanyVerificationDTO&gt;&gt; getAll(
+            @RequestParam(defaultValue = &quot;0&quot;) int page,
+            @RequestParam(defaultValue = &quot;10&quot;) int size){
+<span class="nc" id="L58">        PageResponse&lt;CompanyVerificationDTO&gt; companyVerifications = companyVerificationService.getAll(page, size);</span>
+<span class="nc" id="L59">        return ResponseEntity.status(HttpStatus.OK).body(companyVerifications);</span>
+    }
+
+    @PutMapping(&quot;/admin/approve-verification/{id}&quot;)
+    public ResponseEntity&lt;CompanyVerificationDTO&gt; approveVerification(@PathVariable Long id){
+<span class="nc" id="L64">        CompanyVerificationDTO approveVerification = companyVerificationService.approveVerification(id);</span>
+<span class="nc" id="L65">        return ResponseEntity.status(HttpStatus.OK).body(approveVerification);</span>
+    }
+
+    @PutMapping(&quot;/admin/reject-verification/{id}&quot;)
+    public ResponseEntity&lt;CompanyVerificationDTO&gt; rejectVerification(@PathVariable Long id,
+                                                                     @RequestBody java.util.Map&lt;String, String&gt; requestBody){
+<span class="nc" id="L71">        String pureReason = requestBody.get(&quot;rejectReason&quot;);</span>
+<span class="nc" id="L72">        CompanyVerificationDTO approveVerification = companyVerificationService.rejectVerification(id, pureReason);</span>
+<span class="nc" id="L73">        return ResponseEntity.status(HttpStatus.OK).body(approveVerification);</span>
+    }
+
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

@@ -1,0 +1,288 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>NotificationService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.example.itjobportal.service</a> &gt; <span class="el_source">NotificationService.java</span></div><h1>NotificationService.java</h1><pre class="source lang-java linenums">package com.example.itjobportal.service;
+
+import com.example.itjobportal.dto.NotificationDTO;
+import com.example.itjobportal.entity.CandidateContact;
+import com.example.itjobportal.entity.CompanyVerification;
+import com.example.itjobportal.entity.Job;
+import com.example.itjobportal.entity.Notification;
+import com.example.itjobportal.entity.Resume;
+import com.example.itjobportal.entity.User;
+import com.example.itjobportal.enums.NotificationType;
+import com.example.itjobportal.repository.NotificationRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+<span class="fc" id="L24">@Slf4j</span>
+public class NotificationService {
+
+    public static final String USER_NOTIFICATION_DESTINATION = &quot;/queue/notifications&quot;;
+
+    private final NotificationRepository notificationRepository;
+    private final SimpMessagingTemplate messagingTemplate;
+    private final UserService userService;
+
+    private NotificationDTO toDTO(Notification notification) {
+<span class="fc" id="L34">        return NotificationDTO.builder()</span>
+<span class="fc" id="L35">                .id(notification.getId())</span>
+<span class="fc" id="L36">                .recipientId(notification.getRecipient().getId())</span>
+<span class="fc" id="L37">                .type(notification.getType().name())</span>
+<span class="fc" id="L38">                .title(notification.getTitle())</span>
+<span class="fc" id="L39">                .message(notification.getMessage())</span>
+<span class="fc" id="L40">                .referenceId(notification.getReferenceId())</span>
+<span class="fc" id="L41">                .referenceType(notification.getReferenceType())</span>
+<span class="fc" id="L42">                .isRead(notification.isRead())</span>
+<span class="fc" id="L43">                .createdAt(notification.getCreatedAt())</span>
+<span class="fc" id="L44">                .build();</span>
+    }
+
+    public NotificationDTO createAndSendNotification(
+            User recipient,
+            NotificationType type,
+            String title,
+            String message,
+            Long referenceId,
+            String referenceType) {
+
+<span class="pc bpc" id="L55" title="2 of 4 branches missed.">        if (recipient == null || recipient.getId() == null) {</span>
+<span class="nc" id="L56">            log.warn(&quot;Skip sending notification {} because recipient is missing&quot;, type);</span>
+<span class="nc" id="L57">            return null;</span>
+        }
+
+<span class="fc" id="L60">        Notification notification = Notification.builder()</span>
+<span class="fc" id="L61">                .recipient(recipient)</span>
+<span class="fc" id="L62">                .type(type)</span>
+<span class="fc" id="L63">                .title(title)</span>
+<span class="fc" id="L64">                .message(message)</span>
+<span class="fc" id="L65">                .referenceId(referenceId)</span>
+<span class="fc" id="L66">                .referenceType(referenceType)</span>
+<span class="fc" id="L67">                .isRead(false)</span>
+<span class="fc" id="L68">                .build();</span>
+
+<span class="fc" id="L70">        Notification saved = notificationRepository.save(notification);</span>
+<span class="fc" id="L71">        NotificationDTO dto = toDTO(saved);</span>
+
+<span class="fc" id="L73">        String recipientEmail = recipient.getEmail();</span>
+<span class="pc bpc" id="L74" title="1 of 2 branches missed.">        if (TransactionSynchronizationManager.isActualTransactionActive()) {</span>
+<span class="nc" id="L75">            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {</span>
+                @Override
+                public void afterCommit() {
+<span class="nc" id="L78">                    dispatchWebSocketNotification(recipientEmail, dto);</span>
+<span class="nc" id="L79">                }</span>
+            });
+        } else {
+<span class="fc" id="L82">            dispatchWebSocketNotification(recipientEmail, dto);</span>
+        }
+
+<span class="fc" id="L85">        return dto;</span>
+    }
+
+    private void dispatchWebSocketNotification(String recipientEmail, NotificationDTO dto) {
+<span class="pc bpc" id="L89" title="2 of 4 branches missed.">        if (recipientEmail == null || recipientEmail.isBlank()) {</span>
+<span class="nc" id="L90">            log.warn(&quot;Skip WebSocket push for notification {} because recipient email is blank&quot;, dto.getId());</span>
+<span class="nc" id="L91">            return;</span>
+        }
+        try {
+<span class="fc" id="L94">            messagingTemplate.convertAndSendToUser(recipientEmail, USER_NOTIFICATION_DESTINATION, dto);</span>
+<span class="nc" id="L95">        } catch (Exception e) {</span>
+<span class="nc" id="L96">            log.warn(&quot;Failed to push WebSocket notification {} to {}: {}&quot;, dto.getId(), recipientEmail, e.getMessage());</span>
+<span class="fc" id="L97">        }</span>
+<span class="fc" id="L98">    }</span>
+
+    public void notifyEmployerOnJobApplication(Resume resume) {
+<span class="pc bpc" id="L101" title="3 of 6 branches missed.">        if (resume == null || resume.getJob() == null || resume.getJob().getCompany() == null) {</span>
+<span class="nc" id="L102">            log.warn(&quot;Skip job application notification because job/company data is incomplete&quot;);</span>
+<span class="nc" id="L103">            return;</span>
+        }
+<span class="fc" id="L105">        User employer = resume.getJob().getCompany().getEmployer();</span>
+<span class="pc bpc" id="L106" title="2 of 4 branches missed.">        String candidateName = (resume.getUser() != null &amp;&amp; resume.getUser().getFullName() != null)</span>
+<span class="fc" id="L107">                ? resume.getUser().getFullName()</span>
+<span class="pc" id="L108">                : resume.getEmail();</span>
+<span class="fc" id="L109">        String jobName = resume.getJob().getName();</span>
+<span class="fc" id="L110">        String companyName = resume.getJob().getCompany().getCompanyName();</span>
+
+<span class="fc" id="L112">        String title = &quot;Ứng viên mới ứng tuyển&quot;;</span>
+<span class="fc" id="L113">        String message = String.format(</span>
+                &quot;Ứng viên %s vừa ứng tuyển vào vị trí %s tại %s.&quot;,
+                candidateName, jobName, companyName
+        );
+
+<span class="fc" id="L118">        createAndSendNotification(</span>
+                employer,
+                NotificationType.JOB_APPLICATION,
+                title,
+                message,
+<span class="fc" id="L123">                resume.getId(),</span>
+                &quot;RESUME&quot;
+        );
+<span class="fc" id="L126">    }</span>
+
+    public void notifyCandidateOnResumeReviewing(Resume resume) {
+<span class="pc bpc" id="L129" title="2 of 4 branches missed.">        if (resume == null || resume.getUser() == null) {</span>
+<span class="nc" id="L130">            log.warn(&quot;Skip resume reviewing notification because candidate data is incomplete&quot;);</span>
+<span class="nc" id="L131">            return;</span>
+        }
+<span class="fc" id="L133">        User candidate = resume.getUser();</span>
+<span class="pc bpc" id="L134" title="1 of 2 branches missed.">        String jobName = resume.getJob() != null ? resume.getJob().getName() : &quot;vị trí đã ứng tuyển&quot;;</span>
+<span class="pc bpc" id="L135" title="2 of 4 branches missed.">        String companyName = (resume.getJob() != null &amp;&amp; resume.getJob().getCompany() != null)</span>
+<span class="fc" id="L136">                ? resume.getJob().getCompany().getCompanyName()</span>
+<span class="pc" id="L137">                : &quot;nhà tuyển dụng&quot;;</span>
+
+<span class="fc" id="L139">        String title = &quot;CV của bạn đang được xem xét&quot;;</span>
+<span class="fc" id="L140">        String message = String.format(</span>
+                &quot;CV của bạn cho vị trí %s tại %s đã được nhà tuyển dụng xem xét.&quot;,
+                jobName, companyName
+        );
+
+<span class="fc" id="L145">        createAndSendNotification(</span>
+                candidate,
+                NotificationType.RESUME_REVIEWING,
+                title,
+                message,
+<span class="fc" id="L150">                resume.getId(),</span>
+                &quot;RESUME&quot;
+        );
+<span class="fc" id="L153">    }</span>
+
+    public void notifyCandidateOnContact(CandidateContact contact) {
+<span class="pc bpc" id="L156" title="3 of 6 branches missed.">        if (contact == null || contact.getCandidate() == null || contact.getCompany() == null) {</span>
+<span class="nc" id="L157">            log.warn(&quot;Skip candidate contact notification because contact data is incomplete&quot;);</span>
+<span class="nc" id="L158">            return;</span>
+        }
+<span class="fc" id="L160">        User candidate = contact.getCandidate();</span>
+<span class="fc" id="L161">        String companyName = contact.getCompany().getCompanyName();</span>
+
+<span class="fc" id="L163">        String title = contact.getSubject();</span>
+<span class="fc" id="L164">        String message = String.format(</span>
+                &quot;Nhà tuyển dụng từ %s vừa gửi lời mời trao đổi. Phản hồi qua email: %s&quot;,
+<span class="fc" id="L166">                companyName, contact.getContactEmail()</span>
+        );
+
+<span class="fc" id="L169">        createAndSendNotification(</span>
+                candidate,
+                NotificationType.CANDIDATE_CONTACT,
+                title,
+                message,
+<span class="fc" id="L174">                contact.getId(),</span>
+                &quot;CANDIDATE_CONTACT&quot;
+        );
+<span class="fc" id="L177">    }</span>
+
+    public void notifyEmployerOnJobModeration(Job job, boolean approved, String rejectReason) {
+<span class="pc bpc" id="L180" title="2 of 4 branches missed.">        if (job == null || job.getCompany() == null) {</span>
+<span class="nc" id="L181">            log.warn(&quot;Skip job moderation notification because job/company data is incomplete&quot;);</span>
+<span class="nc" id="L182">            return;</span>
+        }
+<span class="fc" id="L184">        User employer = job.getCompany().getEmployer();</span>
+<span class="fc" id="L185">        String companyName = job.getCompany().getCompanyName();</span>
+
+<span class="fc bfc" id="L187" title="All 2 branches covered.">        NotificationType type = approved ? NotificationType.JOB_APPROVED : NotificationType.JOB_REJECTED;</span>
+<span class="fc bfc" id="L188" title="All 2 branches covered.">        String title = approved</span>
+<span class="fc" id="L189">                ? &quot;Tin tuyển dụng đã được duyệt&quot;</span>
+<span class="fc" id="L190">                : &quot;Tin tuyển dụng bị từ chối&quot;;</span>
+
+        String message;
+<span class="fc bfc" id="L193" title="All 2 branches covered.">        if (approved) {</span>
+<span class="fc" id="L194">            message = String.format(</span>
+                    &quot;Tin tuyển dụng \&quot;%s\&quot; của %s đã được quản trị viên duyệt và hiển thị công khai.&quot;,
+<span class="fc" id="L196">                    job.getName(), companyName</span>
+            );
+<span class="pc bpc" id="L198" title="2 of 4 branches missed.">        } else if (rejectReason != null &amp;&amp; !rejectReason.isBlank()) {</span>
+<span class="fc" id="L199">            message = String.format(</span>
+                    &quot;Tin tuyển dụng \&quot;%s\&quot; của %s đã bị từ chối duyệt. Lý do: %s&quot;,
+<span class="fc" id="L201">                    job.getName(), companyName, rejectReason.trim()</span>
+            );
+        } else {
+<span class="nc" id="L204">            message = String.format(</span>
+                    &quot;Tin tuyển dụng \&quot;%s\&quot; của %s đã bị từ chối duyệt.&quot;,
+<span class="nc" id="L206">                    job.getName(), companyName</span>
+            );
+        }
+
+<span class="fc" id="L210">        createAndSendNotification(</span>
+                employer,
+                type,
+                title,
+                message,
+<span class="fc" id="L215">                job.getId(),</span>
+                &quot;JOB&quot;
+        );
+<span class="fc" id="L218">    }</span>
+
+    public void notifyEmployerOnVerificationResult(CompanyVerification verification, boolean approved) {
+<span class="pc bpc" id="L221" title="2 of 4 branches missed.">        if (verification == null || verification.getCompany() == null) {</span>
+<span class="nc" id="L222">            log.warn(&quot;Skip verification notification because company data is incomplete&quot;);</span>
+<span class="nc" id="L223">            return;</span>
+        }
+<span class="fc" id="L225">        User employer = verification.getCompany().getEmployer();</span>
+<span class="fc" id="L226">        String companyName = verification.getCompany().getCompanyName();</span>
+
+<span class="fc bfc" id="L228" title="All 2 branches covered.">        NotificationType type = approved</span>
+<span class="fc" id="L229">                ? NotificationType.COMPANY_VERIFICATION_APPROVED</span>
+<span class="fc" id="L230">                : NotificationType.COMPANY_VERIFICATION_REJECTED;</span>
+
+<span class="fc bfc" id="L232" title="All 2 branches covered.">        String title = approved</span>
+<span class="fc" id="L233">                ? &quot;Xác thực công ty được chấp nhận&quot;</span>
+<span class="fc" id="L234">                : &quot;Xác thực công ty bị từ chối&quot;;</span>
+
+        String message;
+<span class="fc bfc" id="L237" title="All 2 branches covered.">        if (approved) {</span>
+<span class="fc" id="L238">            message = String.format(&quot;Yêu cầu xác thực công ty %s đã được quản trị viên chấp nhận.&quot;, companyName);</span>
+<span class="pc bpc" id="L239" title="2 of 4 branches missed.">        } else if (verification.getRejectReason() != null &amp;&amp; !verification.getRejectReason().isBlank()) {</span>
+<span class="fc" id="L240">            message = String.format(</span>
+                    &quot;Yêu cầu xác thực công ty %s đã bị từ chối. Lý do: %s&quot;,
+<span class="fc" id="L242">                    companyName, verification.getRejectReason()</span>
+            );
+        } else {
+<span class="nc" id="L245">            message = String.format(&quot;Yêu cầu xác thực công ty %s đã bị từ chối.&quot;, companyName);</span>
+        }
+
+<span class="fc" id="L248">        createAndSendNotification(</span>
+                employer,
+                type,
+                title,
+                message,
+<span class="fc" id="L253">                verification.getId(),</span>
+                &quot;COMPANY_VERIFICATION&quot;
+        );
+<span class="fc" id="L256">    }</span>
+
+    public List&lt;NotificationDTO&gt; getMyNotifications() {
+<span class="fc" id="L259">        User currentUser = userService.getCurrentUser();</span>
+<span class="fc" id="L260">        return notificationRepository.findByRecipientIdOrderByCreatedAtDesc(currentUser.getId())</span>
+<span class="fc" id="L261">                .stream()</span>
+<span class="fc" id="L262">                .map(this::toDTO)</span>
+<span class="fc" id="L263">                .toList();</span>
+    }
+
+    public long getUnreadCount() {
+<span class="fc" id="L267">        User currentUser = userService.getCurrentUser();</span>
+<span class="fc" id="L268">        return notificationRepository.countByRecipientIdAndIsReadFalse(currentUser.getId());</span>
+    }
+
+    public NotificationDTO markAsRead(Long notificationId) {
+<span class="fc" id="L272">        User currentUser = userService.getCurrentUser();</span>
+<span class="fc" id="L273">        Notification notification = notificationRepository.findByIdAndRecipientId(notificationId, currentUser.getId())</span>
+<span class="pc" id="L274">                .orElseThrow(() -&gt; new RuntimeException(&quot;Notification is not found&quot;));</span>
+<span class="pc bpc" id="L275" title="1 of 2 branches missed.">        if (!notification.isRead()) {</span>
+<span class="fc" id="L276">            notification.setRead(true);</span>
+<span class="fc" id="L277">            notification = notificationRepository.save(notification);</span>
+        }
+<span class="fc" id="L279">        return toDTO(notification);</span>
+    }
+
+    @Transactional
+    public int markAllAsRead() {
+<span class="fc" id="L284">        User currentUser = userService.getCurrentUser();</span>
+<span class="fc" id="L285">        return notificationRepository.markAllAsReadByRecipientId(currentUser.getId());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PaymentWebhookService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.example.itjobportal.service</a> &gt; <span class="el_source">PaymentWebhookService.java</span></div><h1>PaymentWebhookService.java</h1><pre class="source lang-java linenums">package com.example.itjobportal.service;
+
+import com.example.itjobportal.entity.PaymentPackage;
+import com.example.itjobportal.entity.PaymentTransaction;
+import com.example.itjobportal.entity.User;
+import com.example.itjobportal.enums.Estatus;
+import com.example.itjobportal.repository.PaymentPackageRepository;
+import com.example.itjobportal.repository.PaymentTransactionRepository;
+import com.example.itjobportal.repository.UserRepository;
+import com.stripe.model.checkout.Session;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.Map;
+
+@Service
+@RequiredArgsConstructor
+public class PaymentWebhookService {
+
+    private final UserRepository userRepository;
+    private final PaymentPackageRepository packageRepository;
+    private final PaymentTransactionRepository transactionRepository;
+
+    @Transactional
+    public void fulfillOrderDirectly(String sessionId, Long amountTotal, String currency, Map&lt;String, String&gt; metadata) {
+        try {
+<span class="fc bfc" id="L29" title="All 2 branches covered.">            if (transactionRepository.existsByStripeSessionId(sessionId)){</span>
+<span class="fc" id="L30">                return;</span>
+            }
+
+<span class="pc bpc" id="L33" title="2 of 4 branches missed.">            if (metadata == null || !metadata.containsKey(&quot;userId&quot;)){</span>
+<span class="nc" id="L34">                return;</span>
+            }
+
+<span class="fc" id="L37">            Long userId = Long.valueOf(metadata.get(&quot;userId&quot;));</span>
+<span class="fc" id="L38">            Long packageId = Long.valueOf(metadata.get(&quot;packageId&quot;));</span>
+<span class="fc" id="L39">            Integer pointsToAdd = Integer.valueOf(metadata.get(&quot;points&quot;));</span>
+<span class="fc" id="L40">            String packageName = metadata.get(&quot;packageName&quot;);</span>
+<span class="fc" id="L41">            BigDecimal amountPaid = new BigDecimal(amountTotal);</span>
+
+<span class="fc" id="L43">            User user = userRepository.findById(userId)</span>
+<span class="pc" id="L44">                    .orElseThrow(() -&gt; new RuntimeException(&quot;User is not found: &quot; + userId));</span>
+
+<span class="fc" id="L46">            PaymentPackage paymentPackage = packageRepository.findById(packageId)</span>
+<span class="pc" id="L47">                    .orElseThrow(() -&gt; new RuntimeException(&quot;Package not found: &quot; + packageId));</span>
+
+<span class="pc bpc" id="L49" title="1 of 2 branches missed.">            int currentPoints = user.getPoints() != null ? user.getPoints() : 0;</span>
+<span class="fc" id="L50">            user.setPoints(currentPoints + pointsToAdd);</span>
+<span class="fc" id="L51">            userRepository.save(user);</span>
+
+<span class="fc" id="L53">            PaymentTransaction transaction = PaymentTransaction.builder()</span>
+<span class="fc" id="L54">                    .user(user)</span>
+<span class="fc" id="L55">                    .paymentPackage(paymentPackage)</span>
+<span class="fc" id="L56">                    .stripeSessionId(sessionId)</span>
+<span class="fc" id="L57">                    .packageName(packageName)</span>
+<span class="fc" id="L58">                    .pointsAwarded(pointsToAdd)</span>
+<span class="fc" id="L59">                    .amount(amountPaid)</span>
+<span class="fc" id="L60">                    .currency(currency)</span>
+<span class="fc" id="L61">                    .status(Estatus.SUCCESS)</span>
+<span class="fc" id="L62">                    .build();</span>
+
+<span class="fc" id="L64">            transactionRepository.save(transaction);</span>
+
+<span class="nc" id="L66">        } catch (Exception e) {</span>
+<span class="nc" id="L67">            e.printStackTrace();</span>
+<span class="nc" id="L68">            throw e;</span>
+<span class="fc" id="L69">        }</span>
+<span class="fc" id="L70">    }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

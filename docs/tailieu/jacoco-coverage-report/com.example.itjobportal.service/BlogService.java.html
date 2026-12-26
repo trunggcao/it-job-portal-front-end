@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BlogService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.example.itjobportal.service</a> &gt; <span class="el_source">BlogService.java</span></div><h1>BlogService.java</h1><pre class="source lang-java linenums">package com.example.itjobportal.service;
+
+import com.example.itjobportal.dto.BlogCreateRequest;
+import com.example.itjobportal.dto.BlogUpdateRequest;
+import com.example.itjobportal.dto.PageResponse;
+import com.example.itjobportal.entity.Blog;
+import com.example.itjobportal.entity.BlogCategory;
+import com.example.itjobportal.repository.BlogCategoryRepository;
+import com.example.itjobportal.repository.BlogRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+
+@Service
+@RequiredArgsConstructor
+public class BlogService {
+    private final BlogRepository blogRepository;
+    private final BlogCategoryRepository categoryRepository;
+
+
+    public Blog createBlog(BlogCreateRequest request, String imageUrl) {
+<span class="fc" id="L27">        BlogCategory category = categoryRepository.findById(request.getCategoryId())</span>
+<span class="pc" id="L28">                .orElseThrow(() -&gt; new RuntimeException(&quot;Category not found&quot;));</span>
+
+<span class="fc" id="L30">        Blog blog = new Blog();</span>
+<span class="fc" id="L31">        blog.setTitle(request.getTitle());</span>
+<span class="fc" id="L32">        blog.setContent(request.getContent());</span>
+
+        // imageUrl lúc này là link từ Cloudinary (ví dụ: https://res.cloudinary.com/...)
+<span class="fc" id="L35">        blog.setImage(imageUrl);</span>
+
+<span class="fc" id="L37">        blog.setCategory(category);</span>
+<span class="fc" id="L38">        blog.setPublished(false);</span>
+<span class="fc" id="L39">        blog.setTime(LocalDateTime.now().toString());</span>
+
+<span class="fc" id="L41">        return blogRepository.save(blog);</span>
+    }
+
+    public Blog updateBlog(Long id, BlogUpdateRequest request, String imageUrl) {
+<span class="fc" id="L45">        Blog blog = blogRepository.findById(id)</span>
+<span class="pc" id="L46">                .orElseThrow(() -&gt; new RuntimeException(&quot;Blog not found&quot;));</span>
+
+<span class="pc bpc" id="L48" title="1 of 2 branches missed.">        if (request.getTitle() != null) blog.setTitle(request.getTitle());</span>
+<span class="pc bpc" id="L49" title="1 of 2 branches missed.">        if (request.getContent() != null) blog.setContent(request.getContent());</span>
+
+<span class="pc bpc" id="L51" title="3 of 4 branches missed.">        if (imageUrl != null &amp;&amp; !imageUrl.isEmpty()) {</span>
+<span class="nc" id="L52">            blog.setImage(imageUrl);</span>
+        }
+
+<span class="pc bpc" id="L55" title="1 of 2 branches missed.">        if (request.getCategoryId() != null) {</span>
+<span class="nc" id="L56">            BlogCategory category = categoryRepository.findById(request.getCategoryId())</span>
+<span class="nc" id="L57">                    .orElseThrow(() -&gt; new RuntimeException(&quot;Category not found&quot;));</span>
+<span class="nc" id="L58">            blog.setCategory(category);</span>
+        }
+
+<span class="pc bpc" id="L61" title="1 of 2 branches missed.">        if (request.getPublished() != null) {</span>
+<span class="fc" id="L62">            blog.setPublished(request.getPublished());</span>
+        }
+
+<span class="fc" id="L65">        return blogRepository.save(blog);</span>
+    }
+
+    public void deleteBlog(Long id) {
+<span class="pc bpc" id="L69" title="1 of 2 branches missed.">        if (!blogRepository.existsById(id)) {</span>
+<span class="nc" id="L70">            throw new RuntimeException(&quot;Blog not found&quot;);</span>
+        }
+<span class="fc" id="L72">        blogRepository.deleteById(id);</span>
+<span class="fc" id="L73">    }</span>
+
+    public Blog getBlogById(Long id) {
+<span class="nc" id="L76">        return blogRepository.findById(id)</span>
+<span class="nc" id="L77">                .orElseThrow(() -&gt; new RuntimeException(&quot;Blog not found&quot;));</span>
+    }
+
+    private Pageable buildBlogPageable(int page, int size) {
+<span class="fc" id="L81">        return PageResponse.buildPageable(page, size, Sort.by(Sort.Direction.DESC, &quot;time&quot;, &quot;id&quot;));</span>
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse&lt;Blog&gt; getAllBlogs(int page, int size) {
+<span class="fc" id="L86">        Page&lt;Blog&gt; blogPage = blogRepository.findAll(buildBlogPageable(page, size));</span>
+<span class="fc" id="L87">        return PageResponse.from(blogPage);</span>
+    }
+
+    public Blog publishBlog(Long id, boolean published) {
+<span class="fc" id="L91">        Blog blog = blogRepository.findById(id)</span>
+<span class="pc" id="L92">                .orElseThrow(() -&gt; new RuntimeException(&quot;Blog not found&quot;));</span>
+<span class="fc" id="L93">        blog.setPublished(published);</span>
+<span class="fc" id="L94">        return blogRepository.save(blog);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse&lt;Blog&gt; getBlogsByCategory(Long categoryId, int page, int size) {
+<span class="fc" id="L99">        Page&lt;Blog&gt; blogPage = blogRepository.findByCategoryId(categoryId, buildBlogPageable(page, size));</span>
+<span class="fc" id="L100">        return PageResponse.from(blogPage);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse&lt;Blog&gt; getPublishedBlogs(int page, int size) {
+<span class="nc" id="L105">        Page&lt;Blog&gt; blogPage = blogRepository.findByPublishedTrue(buildBlogPageable(page, size));</span>
+<span class="nc" id="L106">        return PageResponse.from(blogPage);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse&lt;Blog&gt; getPublishedBlogsByCategory(Long categoryId, int page, int size) {
+<span class="nc" id="L111">        Page&lt;Blog&gt; blogPage = blogRepository.findByCategoryIdAndPublishedTrue(categoryId, buildBlogPageable(page, size));</span>
+<span class="nc" id="L112">        return PageResponse.from(blogPage);</span>
+    }
+
+    public Blog getPublishedBlogDetail(Long id) {
+<span class="nc" id="L116">        Blog blog = blogRepository.findByIdAndPublishedTrue(id);</span>
+<span class="nc bnc" id="L117" title="All 2 branches missed.">        if (blog == null) {</span>
+<span class="nc" id="L118">            throw new RuntimeException(&quot;Blog not found or unpublished&quot;);</span>
+        }
+<span class="nc" id="L120">        return blog;</span>
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse&lt;Blog&gt; searchPublishedBlogs(Long categoryId, String keyword, int page, int size) {
+<span class="nc bnc" id="L125" title="All 4 branches missed.">        String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();</span>
+<span class="nc" id="L126">        Page&lt;Blog&gt; blogPage = blogRepository.searchPublishedBlogs(categoryId, normalizedKeyword, buildBlogPageable(page, size));</span>
+<span class="nc" id="L127">        return PageResponse.from(blogPage);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

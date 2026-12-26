@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RecruiterResumeController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.example.itjobportal.controller</a> &gt; <span class="el_source">RecruiterResumeController.java</span></div><h1>RecruiterResumeController.java</h1><pre class="source lang-java linenums">package com.example.itjobportal.controller;
+
+import com.example.itjobportal.dto.PageResponse;
+import com.example.itjobportal.dto.ResumeDTO;
+import com.example.itjobportal.service.ResumeService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.nio.charset.StandardCharsets;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping(&quot;/recruiter/resumes&quot;)
+public class RecruiterResumeController {
+
+    private final ResumeService resumeService;
+
+    @GetMapping(&quot;/{id}/download&quot;)
+    public ResponseEntity&lt;byte[]&gt; downloadCv(@PathVariable Long id) {
+<span class="nc" id="L25">        ResumeService.CvDownloadResult cvFile = resumeService.downloadCvAndMarkReviewing(id);</span>
+<span class="nc" id="L26">        ContentDisposition contentDisposition = ContentDisposition.attachment()</span>
+<span class="nc" id="L27">                .filename(cvFile.fileName(), StandardCharsets.UTF_8)</span>
+<span class="nc" id="L28">                .build();</span>
+<span class="nc" id="L29">        return ResponseEntity.ok()</span>
+<span class="nc" id="L30">                .contentType(MediaType.APPLICATION_PDF)</span>
+<span class="nc" id="L31">                .header(HttpHeaders.CONTENT_DISPOSITION, contentDisposition.toString())</span>
+<span class="nc" id="L32">                .contentLength(cvFile.content().length)</span>
+<span class="nc" id="L33">                .body(cvFile.content());</span>
+    }
+
+    @PutMapping(&quot;/{id}/status&quot;)
+    public ResponseEntity&lt;ResumeDTO&gt; updateStatus(@PathVariable Long id,
+            @RequestParam(&quot;status&quot;) String status) {
+
+<span class="nc" id="L40">        ResumeDTO updatedResume = resumeService.updateResumeStatus(id, status);</span>
+<span class="nc" id="L41">        return ResponseEntity.status(HttpStatus.OK).body(updatedResume);</span>
+    }
+
+    @GetMapping(&quot;/jobs/{jobId}&quot;)
+    public ResponseEntity&lt;PageResponse&lt;ResumeDTO&gt;&gt; findAllByJobId(
+            @PathVariable Long jobId,
+            @RequestParam(defaultValue = &quot;0&quot;) int page,
+            @RequestParam(defaultValue = &quot;10&quot;) int size){
+<span class="nc" id="L49">        PageResponse&lt;ResumeDTO&gt; resumes = resumeService.getAllByJobId(jobId, page, size);</span>
+<span class="nc" id="L50">        return ResponseEntity.status(HttpStatus.OK).body(resumes);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

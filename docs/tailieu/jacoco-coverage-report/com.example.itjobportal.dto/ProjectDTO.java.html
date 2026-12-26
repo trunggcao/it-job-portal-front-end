@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProjectDTO.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.example.itjobportal.dto</a> &gt; <span class="el_source">ProjectDTO.java</span></div><h1>ProjectDTO.java</h1><pre class="source lang-java linenums">package com.example.itjobportal.dto;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDate;
+import java.util.List;
+
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+@Builder
+public class ProjectDTO {
+    private Long id;
+
+    @NotBlank(message = &quot;Project name must not be blank&quot;)
+    @Size(max = 200, message = &quot;Project name must not exceed 200 characters&quot;)
+    private String projectName;
+
+    @NotNull(message = &quot;Project start date must not be null&quot;)
+    private LocalDate startDate;
+
+    private LocalDate endDate;
+
+    @NotBlank(message = &quot;Project description must not be blank&quot;)
+    private String description;
+
+    private List&lt;@Size(max = 500, message = &quot;Project link must not exceed 500 characters&quot;) String&gt; linkProjects;
+
+    @JsonIgnore
+    @AssertTrue(message = &quot;Project end date must be on or after start date&quot;)
+    public boolean isEndDateValid() {
+<span class="nc bnc" id="L40" title="All 6 branches missed.">        return startDate == null || endDate == null || !endDate.isBefore(startDate);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

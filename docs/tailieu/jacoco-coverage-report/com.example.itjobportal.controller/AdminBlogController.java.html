@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AdminBlogController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.example.itjobportal.controller</a> &gt; <span class="el_source">AdminBlogController.java</span></div><h1>AdminBlogController.java</h1><pre class="source lang-java linenums">package com.example.itjobportal.controller;
+
+import com.example.itjobportal.dto.BlogCreateRequest;
+import com.example.itjobportal.dto.BlogUpdateRequest;
+import com.example.itjobportal.dto.PageResponse;
+import com.example.itjobportal.entity.Blog;
+import com.example.itjobportal.service.BlogService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping(&quot;/blogs/admin&quot;)
+public class AdminBlogController {
+    private final BlogService blogService;
+
+    @PostMapping
+    public ResponseEntity&lt;Blog&gt; createBlog(@Valid @RequestBody BlogCreateRequest request) {
+        // request.getImage() bây giờ đã là URL (String) từ Cloudinary gửi về
+<span class="nc" id="L23">        Blog created = blogService.createBlog(request, request.getImage());</span>
+
+<span class="nc" id="L25">        return ResponseEntity.status(HttpStatus.CREATED).body(created);</span>
+    }
+
+    @PutMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;Blog&gt; updateBlog(
+            @PathVariable Long id,
+            @Valid @RequestBody BlogUpdateRequest request) {
+
+        // request.getImage() là URL ảnh mới (hoặc ảnh cũ) dạng String
+<span class="nc" id="L34">        Blog updated = blogService.updateBlog(id, request, request.getImage());</span>
+
+<span class="nc" id="L36">        return ResponseEntity.status(HttpStatus.OK).body(updated);</span>
+    }
+
+    // DELETE BLOG
+    @DeleteMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;String&gt; deleteBlog(@PathVariable Long id) {
+<span class="nc" id="L42">        blogService.deleteBlog(id);</span>
+<span class="nc" id="L43">        return ResponseEntity.ok(&quot;Delete blog successfully&quot;);</span>
+    }
+
+    // GET BLOG DETAIL
+    @GetMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;Blog&gt; getBlogDetail(@PathVariable Long id) {
+<span class="nc" id="L49">        Blog blog = blogService.getBlogById(id);</span>
+<span class="nc" id="L50">        return ResponseEntity.status(HttpStatus.OK).body(blog);</span>
+    }
+
+    // GET ALL BLOGS
+    @GetMapping
+    public ResponseEntity&lt;PageResponse&lt;Blog&gt;&gt; getAllBlogs(
+            @RequestParam(defaultValue = &quot;0&quot;) int page,
+            @RequestParam(defaultValue = &quot;10&quot;) int size) {
+<span class="nc" id="L58">        PageResponse&lt;Blog&gt; blogs = blogService.getAllBlogs(page, size);</span>
+<span class="nc" id="L59">        return ResponseEntity.status(HttpStatus.OK).body(blogs);</span>
+    }
+
+    // PUBLISH / UNPUBLISH
+    @PostMapping(&quot;/{id}/publish&quot;)
+    public ResponseEntity&lt;Blog&gt; publishBlog(
+            @PathVariable Long id,
+            @RequestParam boolean published
+    ) {
+<span class="nc" id="L68">        Blog blog = blogService.publishBlog(id, published);</span>
+<span class="nc" id="L69">        return ResponseEntity.status(HttpStatus.OK).body(blog);</span>
+    }
+
+    @GetMapping(&quot;/category/{id}&quot;)
+    public ResponseEntity&lt;PageResponse&lt;Blog&gt;&gt; getBlogsByCategory(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = &quot;0&quot;) int page,
+            @RequestParam(defaultValue = &quot;10&quot;) int size) {
+<span class="nc" id="L77">        PageResponse&lt;Blog&gt; blogs = blogService.getBlogsByCategory(id, page, size);</span>
+<span class="nc" id="L78">        return ResponseEntity.status(HttpStatus.OK).body(blogs);</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

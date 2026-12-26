@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InsufficientPointsException.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.example.itjobportal.exception</a> &gt; <span class="el_source">InsufficientPointsException.java</span></div><h1>InsufficientPointsException.java</h1><pre class="source lang-java linenums">package com.example.itjobportal.exception;
+
+import lombok.Getter;
+
+
+@Getter
+public class InsufficientPointsException extends RuntimeException {
+
+    private final int currentPoints;
+    private final int requiredPoints;
+
+    public InsufficientPointsException(int currentPoints, int requiredPoints) {
+<span class="fc" id="L13">        this(</span>
+                currentPoints,
+                requiredPoints,
+<span class="fc" id="L16">                String.format(</span>
+                        &quot;Số điểm hiện tại không đủ để mở khóa hồ sơ (cần %d điểm, hiện có %d điểm).&quot;,
+<span class="fc" id="L18">                        requiredPoints, currentPoints</span>
+                )
+        );
+<span class="fc" id="L21">    }</span>
+
+    public InsufficientPointsException(int currentPoints, int requiredPoints, String message) {
+<span class="fc" id="L24">        super(message);</span>
+<span class="fc" id="L25">        this.currentPoints = currentPoints;</span>
+<span class="fc" id="L26">        this.requiredPoints = requiredPoints;</span>
+<span class="fc" id="L27">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

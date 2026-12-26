@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProjectService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.example.itjobportal.service</a> &gt; <span class="el_source">ProjectService.java</span></div><h1>ProjectService.java</h1><pre class="source lang-java linenums">package com.example.itjobportal.service;
+
+
+import com.example.itjobportal.dto.ProjectDTO;
+import com.example.itjobportal.entity.CandidateProfile;
+import com.example.itjobportal.entity.Project;
+import com.example.itjobportal.entity.User;
+import com.example.itjobportal.enums.EUserRole;
+import com.example.itjobportal.repository.CandidateProfileRepository;
+import com.example.itjobportal.repository.ProfileUnlockRepository;
+import com.example.itjobportal.repository.ProjectRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class ProjectService {
+    private final ProjectRepository projectRepository;
+    private final CandidateProfileRepository candidateProfileRepository;
+    private final ProfileUnlockRepository profileUnlockRepository;
+    private final UserService userService;
+
+    public Project toEntity(ProjectDTO dto, CandidateProfile profile) {
+<span class="fc" id="L30">        return Project.builder()</span>
+<span class="fc" id="L31">                .projectName(dto.getProjectName())</span>
+<span class="fc" id="L32">                .startDate(dto.getStartDate())</span>
+<span class="fc" id="L33">                .endDate(dto.getEndDate())</span>
+<span class="fc" id="L34">                .description(dto.getDescription())</span>
+<span class="fc" id="L35">                .linkProjects(normalizeLinks(dto.getLinkProjects()))</span>
+<span class="fc" id="L36">                .candidateProfile(profile)</span>
+<span class="fc" id="L37">                .build();</span>
+    }
+
+    public ProjectDTO toDTO(Project project) {
+<span class="nc" id="L41">        return toDTO(project, true);</span>
+    }
+
+    public ProjectDTO toDTO(Project project, boolean isUnlocked) {
+<span class="nc bnc" id="L45" title="All 2 branches missed.">        List&lt;String&gt; rawLinks = project.getLinkProjects() != null</span>
+<span class="nc" id="L46">                ? new ArrayList&lt;&gt;(project.getLinkProjects())</span>
+<span class="nc" id="L47">                : new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L48">        return ProjectDTO.builder()</span>
+<span class="nc" id="L49">                .id(project.getId())</span>
+<span class="nc" id="L50">                .projectName(project.getProjectName())</span>
+<span class="nc" id="L51">                .startDate(project.getStartDate())</span>
+<span class="nc" id="L52">                .endDate(project.getEndDate())</span>
+<span class="nc" id="L53">                .description(project.getDescription())</span>
+<span class="nc bnc" id="L54" title="All 2 branches missed.">                .linkProjects(isUnlocked ? rawLinks : maskLinks(rawLinks))</span>
+<span class="nc" id="L55">                .build();</span>
+    }
+
+    public static List&lt;String&gt; maskLinks(List&lt;String&gt; links) {
+<span class="pc bpc" id="L59" title="2 of 4 branches missed.">        if (links == null || links.isEmpty()) {</span>
+<span class="nc" id="L60">            return new ArrayList&lt;&gt;();</span>
+        }
+<span class="fc" id="L62">        return links.stream()</span>
+<span class="fc" id="L63">                .map(ProjectService::maskLink)</span>
+<span class="fc" id="L64">                .collect(Collectors.toCollection(ArrayList::new));</span>
+    }
+
+    private static String maskLink(String link) {
+<span class="pc bpc" id="L68" title="2 of 4 branches missed.">        if (link == null || link.isBlank()) {</span>
+<span class="nc" id="L69">            return &quot;***&quot;;</span>
+        }
+<span class="fc" id="L71">        int schemeIdx = link.indexOf(&quot;://&quot;);</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        if (schemeIdx &gt; 0) {</span>
+<span class="fc" id="L73">            return link.substring(0, schemeIdx + 3) + &quot;***&quot;;</span>
+        }
+<span class="fc" id="L75">        return &quot;***&quot;;</span>
+    }
+
+    private List&lt;String&gt; normalizeLinks(List&lt;String&gt; links) {
+<span class="pc bpc" id="L79" title="1 of 2 branches missed.">        if (links == null) {</span>
+<span class="nc" id="L80">            return new ArrayList&lt;&gt;();</span>
+        }
+<span class="fc" id="L82">        return links.stream()</span>
+<span class="fc" id="L83">                .filter(Objects::nonNull)</span>
+<span class="fc" id="L84">                .map(String::trim)</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">                .filter(link -&gt; !link.isEmpty())</span>
+<span class="fc" id="L86">                .collect(Collectors.toCollection(ArrayList::new));</span>
+    }
+
+    @Transactional
+    public Project addProjectToProfile(Long userId, ProjectDTO dto) {
+<span class="fc" id="L91">        CandidateProfile profile = candidateProfileRepository.findByUserId(userId)</span>
+<span class="pc" id="L92">                .orElseThrow(() -&gt; new RuntimeException(&quot;Create Profile before Project&quot;));</span>
+
+<span class="fc" id="L94">        Project project = toEntity(dto, profile);</span>
+<span class="fc" id="L95">        return projectRepository.save(project);</span>
+    }
+
+    @Transactional
+    public Project updateProject(Long projectId, ProjectDTO dto) {
+<span class="nc" id="L100">        Project project = projectRepository.findById(projectId)</span>
+<span class="nc" id="L101">                .orElseThrow(() -&gt; new RuntimeException(&quot;Project is not found to update&quot;));</span>
+
+<span class="nc" id="L103">        project.setProjectName(dto.getProjectName());</span>
+<span class="nc" id="L104">        project.setStartDate(dto.getStartDate());</span>
+<span class="nc" id="L105">        project.setEndDate(dto.getEndDate());</span>
+<span class="nc" id="L106">        project.setDescription(dto.getDescription());</span>
+<span class="nc" id="L107">        project.setLinkProjects(normalizeLinks(dto.getLinkProjects()));</span>
+
+<span class="nc" id="L109">        return projectRepository.save(project);</span>
+    }
+
+    @Transactional
+    public void deleteProject(Long projectId) {
+<span class="nc bnc" id="L114" title="All 2 branches missed.">        if (!projectRepository.existsById(projectId)) {</span>
+<span class="nc" id="L115">            throw new RuntimeException(&quot;Project is not found to delete&quot;);</span>
+        }
+<span class="nc" id="L117">        projectRepository.deleteById(projectId);</span>
+<span class="nc" id="L118">    }</span>
+
+    public List&lt;Project&gt; getProjectsByUserId(Long userId) {
+<span class="nc" id="L121">        CandidateProfile profile = candidateProfileRepository.findByUserId(userId)</span>
+<span class="nc" id="L122">                .orElseThrow(() -&gt; new RuntimeException(&quot;Profile is not found&quot;));</span>
+<span class="nc" id="L123">        return projectRepository.findByCandidateProfileId(profile.getId());</span>
+    }
+
+    public List&lt;Project&gt; getProjectsByProfileId(Long profileId) {
+<span class="nc" id="L127">        return projectRepository.findByCandidateProfileId(profileId);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;ProjectDTO&gt; getProjectDTOsForViewerByUserId(Long userId) {
+<span class="nc" id="L132">        CandidateProfile profile = candidateProfileRepository.findByUserId(userId)</span>
+<span class="nc" id="L133">                .orElseThrow(() -&gt; new RuntimeException(&quot;Profile is not found&quot;));</span>
+<span class="nc" id="L134">        return mapProjectsForCurrentViewer(profile);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;ProjectDTO&gt; getProjectDTOsForViewerByProfileId(Long profileId) {
+<span class="nc" id="L139">        CandidateProfile profile = candidateProfileRepository.findById(profileId)</span>
+<span class="nc" id="L140">                .orElseThrow(() -&gt; new RuntimeException(&quot;Profile is not found&quot;));</span>
+<span class="nc" id="L141">        return mapProjectsForCurrentViewer(profile);</span>
+    }
+
+    private List&lt;ProjectDTO&gt; mapProjectsForCurrentViewer(CandidateProfile profile) {
+<span class="nc" id="L145">        boolean canViewLinks = canCurrentUserViewLinks(profile);</span>
+<span class="nc" id="L146">        return projectRepository.findByCandidateProfileId(profile.getId()).stream()</span>
+<span class="nc" id="L147">                .map(project -&gt; toDTO(project, canViewLinks))</span>
+<span class="nc" id="L148">                .toList();</span>
+    }
+
+    private boolean canCurrentUserViewLinks(CandidateProfile profile) {
+<span class="nc" id="L152">        User currentUser = userService.getCurrentUser();</span>
+<span class="nc bnc" id="L153" title="All 2 branches missed.">        if (currentUser.getRole() == EUserRole.ROLE_ADMIN) {</span>
+<span class="nc" id="L154">            return true;</span>
+        }
+<span class="nc bnc" id="L156" title="All 4 branches missed.">        if (profile.getUser() != null &amp;&amp; profile.getUser().getId().equals(currentUser.getId())) {</span>
+<span class="nc" id="L157">            return true;</span>
+        }
+<span class="nc bnc" id="L159" title="All 2 branches missed.">        if (currentUser.getRole() == EUserRole.ROLE_EMPLOYER) {</span>
+<span class="nc" id="L160">            return profileUnlockRepository.existsByEmployerIdAndProfileId(currentUser.getId(), profile.getId());</span>
+        }
+<span class="nc" id="L162">        return false;</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

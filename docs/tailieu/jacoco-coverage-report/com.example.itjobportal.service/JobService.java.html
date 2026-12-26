@@ -1,0 +1,591 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JobService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.example.itjobportal.service</a> &gt; <span class="el_source">JobService.java</span></div><h1>JobService.java</h1><pre class="source lang-java linenums">package com.example.itjobportal.service;
+
+import com.example.itjobportal.dto.JobDTO;
+import com.example.itjobportal.dto.PageResponse;
+import com.example.itjobportal.dto.SkillDTO;
+import com.example.itjobportal.entity.Company;
+import com.example.itjobportal.entity.Job;
+import com.example.itjobportal.entity.Skill;
+import com.example.itjobportal.entity.User;
+import com.example.itjobportal.enums.EJobLevel;
+import com.example.itjobportal.enums.EJobStatus;
+import com.example.itjobportal.enums.ETypeJob;
+import com.example.itjobportal.enums.EUserRole;
+import com.example.itjobportal.exception.InsufficientPointsException;
+import com.example.itjobportal.repository.CompanyRepository;
+import com.example.itjobportal.repository.JobRepository;
+import com.example.itjobportal.repository.ResumeRepository;
+import com.example.itjobportal.repository.SkilllRepository;
+import com.example.itjobportal.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+<span class="fc" id="L47">@Slf4j</span>
+public class JobService {
+
+    public static final int POINTS_PER_MONTH = 200;
+
+    private final JobRepository jobRepository;
+    private final CompanyRepository companyRepository;
+    private final SkilllRepository skilllRepository;
+    private final ResumeRepository resumeRepository;
+    private final UserService userService;
+    private final UserRepository userRepository;
+    private final NotificationService notificationService;
+
+    public Job toEntity(JobDTO jobDTO, Company company, List&lt;Skill&gt; skills, List&lt;String&gt; otherSkills) {
+<span class="fc" id="L61">        return Job.builder()</span>
+<span class="fc" id="L62">                .id(jobDTO.getId())</span>
+<span class="fc" id="L63">                .name(jobDTO.getName())</span>
+<span class="fc" id="L64">                .location(jobDTO.getLocation())</span>
+<span class="fc" id="L65">                .salary(jobDTO.getSalary())</span>
+<span class="fc" id="L66">                .level(EJobLevel.valueOf(jobDTO.getLevel()))</span>
+<span class="fc" id="L67">                .description(jobDTO.getDescription())</span>
+<span class="fc" id="L68">                .startDate(jobDTO.getStartDate())</span>
+<span class="fc" id="L69">                .endDate(jobDTO.getEndDate())</span>
+<span class="fc" id="L70">                .isActive(jobDTO.isActive())</span>
+<span class="fc" id="L71">                .company(company)</span>
+<span class="fc" id="L72">                .skills(skills)</span>
+<span class="fc" id="L73">                .otherSkills(otherSkills)</span>
+<span class="fc" id="L74">                .typeJob(ETypeJob.valueOf(jobDTO.getTypeJob()))</span>
+<span class="fc" id="L75">                .requirement(jobDTO.getRequirement())</span>
+<span class="fc" id="L76">                .build();</span>
+    }
+
+    public JobDTO toDTO(Job job) {
+<span class="fc" id="L80">        return toDTO(job, 0L);</span>
+    }
+
+    public JobDTO toDTO(Job job, Long applicationCount) {
+<span class="fc" id="L84">        return JobDTO.builder()</span>
+<span class="fc" id="L85">                .id(job.getId())</span>
+<span class="fc" id="L86">                .name(job.getName())</span>
+<span class="fc" id="L87">                .location(job.getLocation())</span>
+<span class="fc" id="L88">                .salary(job.getSalary())</span>
+<span class="fc" id="L89">                .level(job.getLevel().name())</span>
+<span class="fc" id="L90">                .description(job.getDescription())</span>
+<span class="fc" id="L91">                .startDate(job.getStartDate())</span>
+<span class="fc" id="L92">                .endDate(job.getEndDate())</span>
+<span class="fc" id="L93">                .isActive(job.isActive())</span>
+<span class="fc" id="L94">                .status(resolveJobStatus(job).name())</span>
+<span class="pc bpc" id="L95" title="1 of 2 branches missed.">                .applicationCount(applicationCount != null ? applicationCount : 0L)</span>
+
+                // update job
+<span class="fc" id="L98">                .typeJob(job.getTypeJob().name())</span>
+<span class="fc" id="L99">                .requirement(job.getRequirement())</span>
+<span class="fc" id="L100">                .createdAt(job.getCreatedAt())</span>
+<span class="fc" id="L101">                .updateAt(job.getUpdatedAt())</span>
+
+                // company
+<span class="fc bfc" id="L104" title="All 2 branches covered.">                .companyId(job.getCompany() != null ? job.getCompany().getId() : null)</span>
+<span class="fc bfc" id="L105" title="All 2 branches covered.">                .companyName(job.getCompany() != null ? job.getCompany().getCompanyName() : null)</span>
+<span class="fc" id="L106">                .companyLogoUrl(resolveCompanyLogoUrl(job.getCompany()))</span>
+
+                //skills
+<span class="fc bfc" id="L109" title="All 2 branches covered.">                .skills(job.getSkills() == null ? new ArrayList&lt;&gt;() : job.getSkills().stream()</span>
+<span class="fc" id="L110">                        .map(skill -&gt; SkillDTO.builder()</span>
+<span class="fc" id="L111">                                .id(skill.getId())</span>
+<span class="fc" id="L112">                                .name(skill.getName())</span>
+<span class="fc" id="L113">                                .build())</span>
+<span class="fc" id="L114">                        .toList())</span>
+<span class="pc bpc" id="L115" title="1 of 2 branches missed.">                .otherSkills(job.getOtherSkills() == null ? new ArrayList&lt;&gt;() : new ArrayList&lt;&gt;(job.getOtherSkills()))</span>
+<span class="fc" id="L116">                .build();</span>
+    }
+
+    private String resolveCompanyLogoUrl(Company company) {
+<span class="pc bpc" id="L120" title="2 of 6 branches missed.">        if (company == null || company.getLogoUrl() == null || company.getLogoUrl().isBlank()) {</span>
+<span class="fc" id="L121">            return null;</span>
+        }
+<span class="fc" id="L123">        return company.getLogoUrl().trim();</span>
+    }
+
+    @Transactional
+    public JobDTO createJob(JobDTO jobDTO) {
+<span class="fc" id="L128">        User currentUser = userService.getCurrentUser();</span>
+<span class="fc bfc" id="L129" title="All 2 branches covered.">        if (currentUser.getRole() != EUserRole.ROLE_EMPLOYER) {</span>
+<span class="fc" id="L130">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;Only employer can create job&quot;);</span>
+        }
+
+<span class="fc" id="L133">        companyRepository.findByEmployerId(currentUser.getId())</span>
+<span class="pc" id="L134">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Company is not found&quot;));</span>
+
+<span class="fc" id="L136">        int months = calculateBillingMonths(jobDTO.getStartDate(), jobDTO.getEndDate());</span>
+<span class="fc" id="L137">        int requiredPoints = months * POINTS_PER_MONTH;</span>
+<span class="fc" id="L138">        int remainingPoints = deductEmployerPoints(currentUser, requiredPoints, months);</span>
+
+<span class="fc" id="L140">        Company company = companyRepository.findByEmployerId(currentUser.getId())</span>
+<span class="pc" id="L141">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Company is not found&quot;));</span>
+
+<span class="fc" id="L143">        List&lt;Skill&gt; skills = resolveSkillsFromDTO(jobDTO);</span>
+<span class="fc" id="L144">        List&lt;String&gt; otherSkills = normalizeOtherSkills(jobDTO.getOtherSkills(), skills);</span>
+
+<span class="fc" id="L146">        Job job = toEntity(jobDTO, company, skills, otherSkills);</span>
+        // New jobs always start as PENDING (isActive = false) until approved by Admin.
+<span class="fc" id="L148">        job.setActive(false);</span>
+<span class="fc" id="L149">        job.setStatus(EJobStatus.PENDING);</span>
+<span class="fc" id="L150">        Job savedJob = jobRepository.save(job);</span>
+
+<span class="fc" id="L152">        JobDTO response = toDTO(savedJob);</span>
+<span class="fc" id="L153">        response.setPointsCharged(requiredPoints);</span>
+<span class="fc" id="L154">        response.setRemainingPoints(remainingPoints);</span>
+<span class="fc" id="L155">        return response;</span>
+    }
+
+    @Transactional
+    public JobDTO updateJob(Long id, JobDTO jobDTO) {
+<span class="fc" id="L160">        Job existingJob = jobRepository.findById(id)</span>
+<span class="pc" id="L161">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Job is not found&quot;));</span>
+
+<span class="pc bpc" id="L163" title="1 of 2 branches missed.">        User employer = existingJob.getCompany() != null ? existingJob.getCompany().getEmployer() : null;</span>
+<span class="fc" id="L164">        int newMonths = calculateBillingMonths(jobDTO.getStartDate(), jobDTO.getEndDate());</span>
+<span class="pc bpc" id="L165" title="2 of 4 branches missed.">        int oldMonths = (existingJob.getStartDate() != null &amp;&amp; existingJob.getEndDate() != null)</span>
+<span class="fc" id="L166">                ? calculateBillingMonths(existingJob.getStartDate(), existingJob.getEndDate())</span>
+<span class="pc" id="L167">                : newMonths;</span>
+<span class="fc" id="L168">        int extraMonths = Math.max(0, newMonths - oldMonths);</span>
+<span class="fc" id="L169">        int extraPoints = extraMonths * POINTS_PER_MONTH;</span>
+
+<span class="pc bpc" id="L171" title="1 of 2 branches missed.">        Integer remainingPoints = employer != null ? employer.getPoints() : null;</span>
+<span class="pc bpc" id="L172" title="1 of 2 branches missed.">        if (extraPoints &gt; 0) {</span>
+<span class="pc bpc" id="L173" title="1 of 2 branches missed.">            if (employer == null) {</span>
+<span class="nc" id="L174">                throw new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Employer is not found&quot;);</span>
+            }
+<span class="fc" id="L176">            remainingPoints = deductEmployerPoints(employer, extraPoints, extraMonths);</span>
+<span class="fc" id="L177">            existingJob = jobRepository.findById(id)</span>
+<span class="pc" id="L178">                    .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Job is not found&quot;));</span>
+        }
+
+<span class="pc bpc" id="L181" title="1 of 2 branches missed.">        Company company = jobDTO.getCompanyId() != null</span>
+<span class="nc" id="L182">                ? companyRepository.findById(jobDTO.getCompanyId())</span>
+<span class="nc" id="L183">                        .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Company is not found&quot;))</span>
+<span class="fc" id="L184">                : existingJob.getCompany();</span>
+
+<span class="fc" id="L186">        List&lt;Skill&gt; skills = resolveSkillsFromDTO(jobDTO);</span>
+<span class="fc" id="L187">        List&lt;String&gt; otherSkills = normalizeOtherSkills(jobDTO.getOtherSkills(), skills);</span>
+
+<span class="fc" id="L189">        existingJob.setName(jobDTO.getName());</span>
+<span class="fc" id="L190">        existingJob.setLocation(jobDTO.getLocation());</span>
+<span class="fc" id="L191">        existingJob.setSalary(jobDTO.getSalary());</span>
+<span class="fc" id="L192">        existingJob.setLevel(EJobLevel.valueOf(jobDTO.getLevel()));</span>
+<span class="fc" id="L193">        existingJob.setDescription(jobDTO.getDescription());</span>
+<span class="fc" id="L194">        existingJob.setStartDate(jobDTO.getStartDate());</span>
+<span class="fc" id="L195">        existingJob.setEndDate(jobDTO.getEndDate());</span>
+<span class="fc" id="L196">        existingJob.setCompany(company);</span>
+<span class="fc" id="L197">        existingJob.setSkills(skills);</span>
+<span class="fc" id="L198">        existingJob.setOtherSkills(otherSkills);</span>
+        // new update
+<span class="fc" id="L200">        existingJob.setRequirement(jobDTO.getRequirement());</span>
+<span class="fc" id="L201">        existingJob.setTypeJob(ETypeJob.valueOf(jobDTO.getTypeJob()));</span>
+<span class="fc" id="L202">        syncStatusOnUpdate(existingJob);</span>
+
+<span class="fc" id="L204">        Job updateJob = jobRepository.save(existingJob);</span>
+
+<span class="fc" id="L206">        JobDTO response = toDTO(updateJob, fetchApplicationCount(updateJob));</span>
+<span class="fc" id="L207">        response.setPointsCharged(extraPoints);</span>
+<span class="fc" id="L208">        response.setRemainingPoints(remainingPoints);</span>
+<span class="fc" id="L209">        return response;</span>
+    }
+
+    private List&lt;Skill&gt; resolveSkillsFromDTO(JobDTO jobDTO) {
+<span class="pc bpc" id="L213" title="2 of 4 branches missed.">        if (jobDTO.getSkills() == null || jobDTO.getSkills().isEmpty()) {</span>
+<span class="nc" id="L214">            return new ArrayList&lt;&gt;();</span>
+        }
+<span class="fc" id="L216">        List&lt;Long&gt; skillIds = jobDTO.getSkills().stream()</span>
+<span class="fc" id="L217">                .map(SkillDTO::getId)</span>
+<span class="fc" id="L218">                .filter(Objects::nonNull)</span>
+<span class="fc" id="L219">                .toList();</span>
+<span class="pc bpc" id="L220" title="1 of 2 branches missed.">        if (skillIds.isEmpty()) {</span>
+<span class="nc" id="L221">            return new ArrayList&lt;&gt;();</span>
+        }
+<span class="fc" id="L223">        return new ArrayList&lt;&gt;(skilllRepository.findAllById(skillIds));</span>
+    }
+
+    private List&lt;String&gt; normalizeOtherSkills(List&lt;String&gt; otherSkills, List&lt;Skill&gt; existingSkills) {
+<span class="pc bpc" id="L227" title="2 of 4 branches missed.">        if (otherSkills == null || otherSkills.isEmpty()) {</span>
+<span class="nc" id="L228">            return new ArrayList&lt;&gt;();</span>
+        }
+<span class="fc" id="L230">        Set&lt;String&gt; selectedNamesLower = existingSkills.stream()</span>
+<span class="fc" id="L231">                .map(Skill::getName)</span>
+<span class="fc" id="L232">                .filter(Objects::nonNull)</span>
+<span class="fc" id="L233">                .map(name -&gt; name.trim().toLowerCase())</span>
+<span class="fc" id="L234">                .collect(Collectors.toSet());</span>
+
+<span class="fc" id="L236">        Map&lt;String, String&gt; uniqueNames = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L237" title="All 2 branches covered.">        for (String raw : otherSkills) {</span>
+<span class="pc bpc" id="L238" title="1 of 4 branches missed.">            if (raw == null || raw.isBlank()) {</span>
+<span class="fc" id="L239">                continue;</span>
+            }
+<span class="fc" id="L241">            String trimmed = raw.trim();</span>
+<span class="fc" id="L242">            String lower = trimmed.toLowerCase();</span>
+<span class="fc bfc" id="L243" title="All 2 branches covered.">            if (!selectedNamesLower.contains(lower)) {</span>
+<span class="fc" id="L244">                uniqueNames.putIfAbsent(lower, trimmed);</span>
+            }
+<span class="fc" id="L246">        }</span>
+<span class="fc" id="L247">        return new ArrayList&lt;&gt;(uniqueNames.values());</span>
+    }
+
+    private void syncStatusOnUpdate(Job job) {
+<span class="fc" id="L251">        EJobStatus currentStatus = resolveJobStatus(job);</span>
+<span class="pc bpc" id="L252" title="2 of 4 branches missed.">        if (job.getEndDate() != null &amp;&amp; job.getEndDate().isBefore(LocalDate.now())) {</span>
+<span class="nc" id="L253">            job.setStatus(EJobStatus.EXPIRED);</span>
+<span class="nc" id="L254">            job.setActive(false);</span>
+<span class="nc" id="L255">            return;</span>
+        }
+<span class="pc bpc" id="L257" title="1 of 2 branches missed.">        if (currentStatus == EJobStatus.CLOSED) {</span>
+<span class="nc" id="L258">            job.setStatus(EJobStatus.CLOSED);</span>
+<span class="nc" id="L259">            job.setActive(false);</span>
+<span class="nc" id="L260">            return;</span>
+        }
+<span class="pc bpc" id="L262" title="2 of 4 branches missed.">        if (currentStatus == EJobStatus.REJECTED || currentStatus == EJobStatus.EXPIRED</span>
+<span class="pc bpc" id="L263" title="2 of 4 branches missed.">                || (job.getOtherSkills() != null &amp;&amp; !job.getOtherSkills().isEmpty())) {</span>
+<span class="fc" id="L264">            job.setStatus(EJobStatus.PENDING);</span>
+<span class="fc" id="L265">            job.setActive(false);</span>
+        } else {
+<span class="nc" id="L267">            job.setStatus(currentStatus);</span>
+<span class="nc bnc" id="L268" title="All 2 branches missed.">            job.setActive(currentStatus == EJobStatus.OPEN);</span>
+        }
+<span class="fc" id="L270">    }</span>
+
+    /**
+     * Calculates the number of 1-month billing periods (minimum 1 month, rounded up by calendar months).
+     */
+    public int calculateBillingMonths(LocalDate startDate, LocalDate endDate) {
+<span class="pc bpc" id="L276" title="2 of 4 branches missed.">        if (startDate == null || endDate == null) {</span>
+<span class="nc" id="L277">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Start date and end date must not be null&quot;);</span>
+        }
+<span class="fc bfc" id="L279" title="All 2 branches covered.">        if (endDate.isBefore(startDate)) {</span>
+<span class="fc" id="L280">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;End date must be on or after start date&quot;);</span>
+        }
+<span class="fc" id="L282">        int months = 1;</span>
+<span class="fc bfc" id="L283" title="All 2 branches covered.">        while (startDate.plusMonths(months).isBefore(endDate)) {</span>
+<span class="fc" id="L284">            months++;</span>
+        }
+<span class="fc" id="L286">        return months;</span>
+    }
+
+    private int deductEmployerPoints(User employer, int requiredPoints, int months) {
+<span class="pc bpc" id="L290" title="1 of 2 branches missed.">        int currentPoints = employer.getPoints() != null ? employer.getPoints() : 0;</span>
+<span class="fc" id="L291">        String errorMessage = String.format(</span>
+                &quot;Số điểm hiện tại không đủ để đăng tin tuyển dụng (cần %d điểm cho %d tháng, hiện có %d điểm).&quot;,
+<span class="fc" id="L293">                requiredPoints, months, currentPoints</span>
+        );
+<span class="fc bfc" id="L295" title="All 2 branches covered.">        if (currentPoints &lt; requiredPoints) {</span>
+<span class="fc" id="L296">            throw new InsufficientPointsException(currentPoints, requiredPoints, errorMessage);</span>
+        }
+
+<span class="fc" id="L299">        int updatedRows = userRepository.deductPointsIfEnough(employer.getId(), requiredPoints);</span>
+<span class="pc bpc" id="L300" title="1 of 2 branches missed.">        if (updatedRows == 0) {</span>
+<span class="nc" id="L301">            int latestPoints = userRepository.findById(employer.getId())</span>
+<span class="nc bnc" id="L302" title="All 2 branches missed.">                    .map(u -&gt; u.getPoints() != null ? u.getPoints() : 0)</span>
+<span class="nc" id="L303">                    .orElse(0);</span>
+<span class="nc" id="L304">            throw new InsufficientPointsException(</span>
+                    latestPoints,
+                    requiredPoints,
+<span class="nc" id="L307">                    String.format(</span>
+                            &quot;Số điểm hiện tại không đủ để đăng tin tuyển dụng (cần %d điểm cho %d tháng, hiện có %d điểm).&quot;,
+<span class="nc" id="L309">                            requiredPoints, months, latestPoints</span>
+                    )
+            );
+        }
+<span class="fc" id="L313">        return currentPoints - requiredPoints;</span>
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse&lt;JobDTO&gt; getAllJob(int page, int size) {
+<span class="nc" id="L318">        Pageable pageable = PageResponse.buildPageable(page, size);</span>
+<span class="nc" id="L319">        Page&lt;Job&gt; jobPage = jobRepository.findAllJobs(pageable);</span>
+<span class="nc" id="L320">        return mapJobPage(jobPage);</span>
+    }
+
+    private EJobStatus resolveJobStatus(Job job) {
+<span class="pc bpc" id="L324" title="1 of 2 branches missed.">        if (job.getStatus() != null) {</span>
+<span class="fc" id="L325">            return job.getStatus();</span>
+        }
+<span class="nc bnc" id="L327" title="All 4 branches missed.">        if (job.getEndDate() != null &amp;&amp; job.getEndDate().isBefore(LocalDate.now())) {</span>
+<span class="nc" id="L328">            return EJobStatus.EXPIRED;</span>
+        }
+<span class="nc bnc" id="L330" title="All 2 branches missed.">        return job.isActive() ? EJobStatus.OPEN : EJobStatus.PENDING;</span>
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse&lt;JobDTO&gt; getJobsForAdmin(String status, Boolean isActive, int page, int size) {
+<span class="nc" id="L335">        Pageable pageable = PageResponse.buildPageable(page, size);</span>
+<span class="nc" id="L336">        EJobStatus jobStatus = parseEnum(EJobStatus.class, status, &quot;status&quot;);</span>
+<span class="nc" id="L337">        Page&lt;Job&gt; jobPage = jobRepository.findAllJobsForAdmin(jobStatus, isActive, pageable);</span>
+<span class="nc" id="L338">        return mapJobPage(jobPage);</span>
+    }
+
+    @Transactional
+    public JobDTO approveJob(Long id) {
+<span class="fc" id="L343">        Job job = jobRepository.findById(id)</span>
+<span class="pc" id="L344">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Job is not found&quot;));</span>
+<span class="fc bfc" id="L345" title="All 2 branches covered.">        if (job.getStatus() == EJobStatus.CLOSED) {</span>
+<span class="fc" id="L346">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Cannot approve a closed job&quot;);</span>
+        }
+<span class="pc bpc" id="L348" title="1 of 4 branches missed.">        if (job.getEndDate() != null &amp;&amp; job.getEndDate().isBefore(LocalDate.now())) {</span>
+<span class="fc" id="L349">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Cannot approve an expired job&quot;);</span>
+        }
+<span class="pc bpc" id="L351" title="3 of 4 branches missed.">        boolean wasOpen = job.getStatus() == EJobStatus.OPEN &amp;&amp; job.isActive();</span>
+<span class="fc" id="L352">        promoteOtherSkills(job);</span>
+<span class="fc" id="L353">        job.setStatus(EJobStatus.OPEN);</span>
+<span class="fc" id="L354">        job.setActive(true);</span>
+<span class="fc" id="L355">        Job savedJob = jobRepository.save(job);</span>
+<span class="pc bpc" id="L356" title="1 of 2 branches missed.">        if (!wasOpen) {</span>
+<span class="fc" id="L357">            notificationService.notifyEmployerOnJobModeration(savedJob, true, null);</span>
+        }
+<span class="fc" id="L359">        return toDTO(savedJob, fetchApplicationCount(savedJob));</span>
+    }
+
+    private void promoteOtherSkills(Job job) {
+<span class="fc" id="L363">        List&lt;String&gt; otherSkills = job.getOtherSkills();</span>
+<span class="pc bpc" id="L364" title="2 of 4 branches missed.">        if (otherSkills == null || otherSkills.isEmpty()) {</span>
+<span class="nc" id="L365">            return;</span>
+        }
+
+<span class="pc bpc" id="L368" title="1 of 2 branches missed.">        List&lt;Skill&gt; jobSkills = job.getSkills() != null</span>
+<span class="fc" id="L369">                ? new ArrayList&lt;&gt;(job.getSkills())</span>
+<span class="pc" id="L370">                : new ArrayList&lt;&gt;();</span>
+
+<span class="fc" id="L372">        Set&lt;Long&gt; attachedSkillIds = jobSkills.stream()</span>
+<span class="fc" id="L373">                .map(Skill::getId)</span>
+<span class="fc" id="L374">                .filter(Objects::nonNull)</span>
+<span class="fc" id="L375">                .collect(Collectors.toSet());</span>
+
+<span class="fc" id="L377">        Map&lt;String, Skill&gt; newlyCreatedByLowerName = new HashMap&lt;&gt;();</span>
+
+<span class="fc bfc" id="L379" title="All 2 branches covered.">        for (String rawName : otherSkills) {</span>
+<span class="pc bpc" id="L380" title="2 of 4 branches missed.">            if (rawName == null || rawName.isBlank()) {</span>
+<span class="nc" id="L381">                continue;</span>
+            }
+<span class="fc" id="L383">            String trimmedName = rawName.trim();</span>
+<span class="fc" id="L384">            String lowerKey = trimmedName.toLowerCase();</span>
+
+<span class="fc" id="L386">            Skill skill = newlyCreatedByLowerName.get(lowerKey);</span>
+<span class="pc bpc" id="L387" title="1 of 2 branches missed.">            if (skill == null) {</span>
+<span class="fc" id="L388">                skill = skilllRepository.findFirstByNameIgnoreCase(trimmedName)</span>
+<span class="fc" id="L389">                        .orElseGet(() -&gt; {</span>
+<span class="fc" id="L390">                            Skill created = skilllRepository.save(Skill.builder().name(trimmedName).build());</span>
+<span class="fc" id="L391">                            newlyCreatedByLowerName.put(lowerKey, created);</span>
+<span class="fc" id="L392">                            return created;</span>
+                        });
+            }
+
+<span class="pc bpc" id="L396" title="1 of 2 branches missed.">            if (attachedSkillIds.add(skill.getId())) {</span>
+<span class="fc" id="L397">                jobSkills.add(skill);</span>
+            }
+<span class="fc" id="L399">        }</span>
+
+<span class="fc" id="L401">        job.setSkills(jobSkills);</span>
+<span class="fc" id="L402">        job.getOtherSkills().clear();</span>
+<span class="fc" id="L403">    }</span>
+
+    @Transactional
+    public JobDTO rejectJob(Long id, String rejectReason) {
+<span class="fc" id="L407">        Job job = jobRepository.findById(id)</span>
+<span class="pc" id="L408">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Job is not found&quot;));</span>
+<span class="fc" id="L409">        job.setStatus(EJobStatus.REJECTED);</span>
+<span class="fc" id="L410">        job.setActive(false);</span>
+<span class="fc" id="L411">        Job savedJob = jobRepository.save(job);</span>
+<span class="fc" id="L412">        notificationService.notifyEmployerOnJobModeration(savedJob, false, rejectReason);</span>
+<span class="fc" id="L413">        return toDTO(savedJob, fetchApplicationCount(savedJob));</span>
+    }
+
+    /**
+     * Allows the owning employer to close a job early before its scheduled endDate.
+     */
+    @Transactional
+    public JobDTO closeJob(Long id) {
+<span class="fc" id="L421">        User currentUser = userService.getCurrentUser();</span>
+<span class="pc bpc" id="L422" title="1 of 2 branches missed.">        if (currentUser.getRole() != EUserRole.ROLE_EMPLOYER) {</span>
+<span class="nc" id="L423">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;Only employer can close job&quot;);</span>
+        }
+
+<span class="fc" id="L426">        Job job = jobRepository.findById(id)</span>
+<span class="pc" id="L427">                .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND, &quot;Job is not found&quot;));</span>
+
+<span class="pc bpc" id="L429" title="1 of 2 branches missed.">        User owner = job.getCompany() != null ? job.getCompany().getEmployer() : null;</span>
+<span class="pc bpc" id="L430" title="1 of 4 branches missed.">        if (owner == null || !owner.getId().equals(currentUser.getId())) {</span>
+<span class="fc" id="L431">            throw new ResponseStatusException(HttpStatus.FORBIDDEN, &quot;You do not have permission to close this job&quot;);</span>
+        }
+
+<span class="fc" id="L434">        EJobStatus currentStatus = resolveJobStatus(job);</span>
+<span class="pc bpc" id="L435" title="1 of 2 branches missed.">        if (currentStatus == EJobStatus.EXPIRED</span>
+<span class="pc bpc" id="L436" title="2 of 4 branches missed.">                || (job.getEndDate() != null &amp;&amp; job.getEndDate().isBefore(LocalDate.now()))) {</span>
+<span class="nc" id="L437">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Cannot close an expired job&quot;);</span>
+        }
+<span class="pc bpc" id="L439" title="1 of 2 branches missed.">        if (currentStatus == EJobStatus.REJECTED) {</span>
+<span class="nc" id="L440">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Cannot close a rejected job&quot;);</span>
+        }
+<span class="fc bfc" id="L442" title="All 2 branches covered.">        if (currentStatus == EJobStatus.CLOSED) {</span>
+<span class="fc" id="L443">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Job is already closed&quot;);</span>
+        }
+
+<span class="fc" id="L446">        job.setStatus(EJobStatus.CLOSED);</span>
+<span class="fc" id="L447">        job.setActive(false);</span>
+<span class="fc" id="L448">        Job savedJob = jobRepository.save(job);</span>
+<span class="fc" id="L449">        return toDTO(savedJob, fetchApplicationCount(savedJob));</span>
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse&lt;JobDTO&gt; getActiveJobs(int page, int size) {
+<span class="nc" id="L454">        Pageable pageable = PageResponse.buildPageable(page, size);</span>
+<span class="nc" id="L455">        Page&lt;Job&gt; jobPage = jobRepository.findActiveJobs(LocalDate.now(), pageable);</span>
+<span class="nc" id="L456">        return mapJobPage(jobPage);</span>
+    }
+
+    /**
+     * Backfills missing job statuses on legacy rows and marks past-endDate jobs as EXPIRED.
+     */
+    @EventListener(ApplicationReadyEvent.class)
+    @Scheduled(cron = &quot;0 0 * * * *&quot;)
+    @Transactional
+    public void deactivateExpiredJobs() {
+<span class="fc" id="L466">        LocalDate today = LocalDate.now();</span>
+<span class="fc" id="L467">        jobRepository.backfillOpenStatus(today);</span>
+<span class="fc" id="L468">        jobRepository.backfillPendingStatus(today);</span>
+<span class="fc" id="L469">        int updatedCount = jobRepository.expirePastEndDateJobs(today);</span>
+<span class="pc bpc" id="L470" title="1 of 2 branches missed.">        if (updatedCount &gt; 0) {</span>
+<span class="fc" id="L471">            log.info(&quot;Marked {} expired job(s) as EXPIRED (isActive=false)&quot;, updatedCount);</span>
+        }
+<span class="fc" id="L473">    }</span>
+
+    @Transactional
+    public void deleteJob(Long id) {
+<span class="nc bnc" id="L477" title="All 2 branches missed.">        if (!jobRepository.existsById(id)) {</span>
+<span class="nc" id="L478">            throw new RuntimeException(&quot;job with id: &quot; + id + &quot; is not found to delete&quot;);</span>
+        }
+<span class="nc" id="L480">        jobRepository.deleteById(id);</span>
+<span class="nc" id="L481">    }</span>
+
+    @Transactional(readOnly = true)
+    public List&lt;JobDTO&gt; findByName(String keyword) {
+<span class="nc" id="L485">        List&lt;Job&gt; jobs = jobRepository.findByNameContainingIgnoreCase(keyword);</span>
+<span class="nc" id="L486">        return mapJobList(jobs);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse&lt;JobDTO&gt; searchJobs(String name, String location, String level, String typeJob, int page, int size) {
+<span class="fc" id="L491">        Pageable pageable = PageResponse.buildPageable(page, size);</span>
+<span class="fc" id="L492">        String normalizedName = normalizeFilter(name);</span>
+<span class="fc" id="L493">        String normalizedLocation = normalizeFilter(location);</span>
+<span class="fc" id="L494">        EJobLevel jobLevel = parseEnum(EJobLevel.class, level, &quot;level&quot;);</span>
+<span class="fc" id="L495">        ETypeJob jobType = parseEnum(ETypeJob.class, typeJob, &quot;typeJob&quot;);</span>
+
+<span class="fc" id="L497">        Page&lt;Job&gt; jobPage = jobRepository.searchJobs(</span>
+<span class="fc" id="L498">                normalizedName, normalizedLocation, jobLevel, jobType, LocalDate.now(), pageable);</span>
+<span class="fc" id="L499">        return mapJobPage(jobPage);</span>
+    }
+
+    private String normalizeFilter(String value) {
+<span class="pc bpc" id="L503" title="1 of 4 branches missed.">        return (value == null || value.isBlank()) ? null : value.trim();</span>
+    }
+
+    private &lt;T extends Enum&lt;T&gt;&gt; T parseEnum(Class&lt;T&gt; enumClass, String value, String fieldName) {
+<span class="pc bpc" id="L507" title="1 of 4 branches missed.">        if (value == null || value.isBlank()) {</span>
+<span class="fc" id="L508">            return null;</span>
+        }
+        try {
+<span class="fc" id="L511">            return Enum.valueOf(enumClass, value.trim().toUpperCase());</span>
+<span class="fc" id="L512">        } catch (IllegalArgumentException ex) {</span>
+<span class="fc" id="L513">            throw new ResponseStatusException(</span>
+                    HttpStatus.BAD_REQUEST,
+                    &quot;Invalid &quot; + fieldName + &quot;: &quot; + value
+            );
+        }
+    }
+
+    public Job findById(Long id) {
+<span class="nc" id="L521">        return jobRepository.findById(id)</span>
+<span class="nc" id="L522">                .orElseThrow(() -&gt; new RuntimeException(&quot;Job with id:&quot; + id + &quot; is not found&quot;));</span>
+    }
+
+    @Transactional(readOnly = true)
+    public JobDTO getById(Long id) {
+<span class="nc" id="L527">        Job job = findById(id);</span>
+<span class="nc" id="L528">        return toDTO(job, fetchApplicationCount(job));</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;JobDTO&gt; getJobByCurrentEmployer() {
+<span class="nc" id="L533">        User currentUser = userService.getCurrentUser();</span>
+<span class="nc bnc" id="L534" title="All 2 branches missed.">        if (currentUser.getRole() != EUserRole.ROLE_EMPLOYER) {</span>
+<span class="nc" id="L535">            throw new RuntimeException(&quot;Only Employer can use this method&quot;);</span>
+        }
+<span class="nc" id="L537">        Company myCompany = currentUser.getCompany();</span>
+<span class="nc bnc" id="L538" title="All 2 branches missed.">        if (myCompany == null) {</span>
+<span class="nc" id="L539">            return Collections.emptyList();</span>
+        }
+<span class="nc" id="L541">        List&lt;Job&gt; jobs = jobRepository.findByCompany(myCompany);</span>
+<span class="nc" id="L542">        return mapJobList(jobs);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;JobDTO&gt; getJobByCompanyId(Long id){
+<span class="nc" id="L547">        List&lt;Job&gt; jobs = jobRepository.findByCompanyId(id);</span>
+<span class="nc" id="L548">        return mapJobList(jobs);</span>
+    }
+
+    private PageResponse&lt;JobDTO&gt; mapJobPage(Page&lt;Job&gt; jobPage) {
+<span class="fc" id="L552">        Map&lt;Long, Long&gt; counts = fetchApplicationCounts(jobPage.getContent());</span>
+<span class="fc" id="L553">        return PageResponse.from(jobPage.map(</span>
+<span class="fc" id="L554">                job -&gt; toDTO(job, counts.getOrDefault(job.getId(), 0L))));</span>
+    }
+
+    private List&lt;JobDTO&gt; mapJobList(List&lt;Job&gt; jobs) {
+<span class="nc" id="L558">        Map&lt;Long, Long&gt; counts = fetchApplicationCounts(jobs);</span>
+<span class="nc" id="L559">        return jobs.stream()</span>
+<span class="nc" id="L560">                .map(job -&gt; toDTO(job, counts.getOrDefault(job.getId(), 0L)))</span>
+<span class="nc" id="L561">                .toList();</span>
+    }
+
+    private Long fetchApplicationCount(Job job) {
+<span class="pc bpc" id="L565" title="2 of 4 branches missed.">        if (job == null || job.getId() == null) {</span>
+<span class="nc" id="L566">            return 0L;</span>
+        }
+<span class="fc" id="L568">        return fetchApplicationCounts(List.of(job)).getOrDefault(job.getId(), 0L);</span>
+    }
+
+    private Map&lt;Long, Long&gt; fetchApplicationCounts(List&lt;Job&gt; jobs) {
+<span class="pc bpc" id="L572" title="2 of 4 branches missed.">        if (jobs == null || jobs.isEmpty()) {</span>
+<span class="nc" id="L573">            return Collections.emptyMap();</span>
+        }
+<span class="fc" id="L575">        List&lt;Long&gt; jobIds = jobs.stream()</span>
+<span class="fc" id="L576">                .map(Job::getId)</span>
+<span class="fc" id="L577">                .filter(Objects::nonNull)</span>
+<span class="fc" id="L578">                .toList();</span>
+<span class="pc bpc" id="L579" title="1 of 2 branches missed.">        if (jobIds.isEmpty()) {</span>
+<span class="nc" id="L580">            return Collections.emptyMap();</span>
+        }
+<span class="fc" id="L582">        Map&lt;Long, Long&gt; counts = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L583" title="All 2 branches covered.">        for (Object[] row : resumeRepository.countResumesByJobIds(jobIds)) {</span>
+<span class="fc" id="L584">            Long jobId = (Long) row[0];</span>
+<span class="fc" id="L585">            Long count = ((Number) row[1]).longValue();</span>
+<span class="fc" id="L586">            counts.put(jobId, count);</span>
+<span class="fc" id="L587">        }</span>
+<span class="fc" id="L588">        return counts;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

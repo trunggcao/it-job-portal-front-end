@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CandidateProfileController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.example.itjobportal.controller</a> &gt; <span class="el_source">CandidateProfileController.java</span></div><h1>CandidateProfileController.java</h1><pre class="source lang-java linenums">package com.example.itjobportal.controller;
+
+import com.example.itjobportal.dto.CandidateProfileDTO;
+import com.example.itjobportal.dto.CandidateSearchResponseDTO;
+import com.example.itjobportal.dto.PageResponse;
+import com.example.itjobportal.service.CandidateProfileService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping(&quot;/candidate/profiles&quot;)
+public class CandidateProfileController {
+    private final CandidateProfileService candidateProfileService;
+
+    @PostMapping(&quot;/save/{userId}&quot;)
+    public ResponseEntity&lt;CandidateProfileDTO&gt; saveOrUpdateProfile(@PathVariable Long userId,
+                                                                   @Valid @RequestBody CandidateProfileDTO dto){
+<span class="nc" id="L25">        CandidateProfileDTO savedProfile = candidateProfileService.saveOrUpdateProfile(userId,dto);</span>
+<span class="nc" id="L26">        return ResponseEntity.status(HttpStatus.CREATED).body(savedProfile);</span>
+    }
+
+    @GetMapping(&quot;/{userId}&quot;)
+    public ResponseEntity&lt;CandidateProfileDTO&gt; getProfileByUserId(@PathVariable Long userId) {
+<span class="nc" id="L31">        var profile = candidateProfileService.getProfileByUserId(userId);</span>
+
+<span class="nc" id="L33">        CandidateProfileDTO profileDTO = candidateProfileService.toDTO(profile);</span>
+
+<span class="nc" id="L35">        return ResponseEntity.ok(profileDTO);</span>
+    }
+
+    @GetMapping(&quot;/search&quot;)
+    public ResponseEntity&lt;PageResponse&lt;CandidateSearchResponseDTO&gt;&gt; searchCandidates(
+            @RequestParam Long employerId, // ID của Nhà tuyển dụng đang thực hiện tìm kiếm
+            @RequestParam(required = false) String title,
+            @RequestParam(required = false) List&lt;Long&gt; skillIds,
+            @RequestParam(required = false) Integer minYearsOfExperience,
+            @RequestParam(defaultValue = &quot;0&quot;) int page,
+            @RequestParam(defaultValue = &quot;10&quot;) int size) {
+
+<span class="nc" id="L47">        PageResponse&lt;CandidateSearchResponseDTO&gt; results = candidateProfileService.searchCandidatesForEmployer(</span>
+                employerId, title, skillIds, minYearsOfExperience, page, size);
+<span class="nc" id="L49">        return ResponseEntity.ok(results);</span>
+    }
+    @GetMapping(&quot;/details/{profileId}&quot;)
+    public ResponseEntity&lt;CandidateSearchResponseDTO&gt; getCandidateProfileDetail(
+            @PathVariable Long profileId,
+            @RequestParam Long employerId) {
+
+<span class="nc" id="L56">        CandidateSearchResponseDTO detail = candidateProfileService.getCandidateProfileDetailForEmployer(employerId, profileId);</span>
+<span class="nc" id="L57">        return ResponseEntity.ok(detail);</span>
+    }
+
+    @PostMapping(&quot;/unlock&quot;)
+    public ResponseEntity&lt;Map&lt;String, Object&gt;&gt; unlockProfile(
+            @RequestParam Long employerId,
+            @RequestParam Long profileId) {
+
+<span class="fc" id="L65">        int remainingPoints = candidateProfileService.unlockProfile(employerId, profileId);</span>
+
+<span class="fc" id="L67">        return ResponseEntity.ok(Map.of(</span>
+                &quot;message&quot;, &quot;Unlock profile success&quot;,
+<span class="fc" id="L69">                &quot;deductedPoints&quot;, CandidateProfileService.UNLOCK_PROFILE_COST,</span>
+<span class="fc" id="L70">                &quot;remainingPoints&quot;, remainingPoints</span>
+        ));
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

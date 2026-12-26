@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JobController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.example.itjobportal.controller</a> &gt; <span class="el_source">JobController.java</span></div><h1>JobController.java</h1><pre class="source lang-java linenums">package com.example.itjobportal.controller;
+
+import com.example.itjobportal.dto.JobDTO;
+import com.example.itjobportal.dto.PageResponse;
+import com.example.itjobportal.service.JobService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping(&quot;/jobs&quot;)
+public class JobController {
+
+    private final JobService jobService;
+
+    @PostMapping
+    public ResponseEntity&lt;JobDTO&gt; createJob(@Valid @RequestBody JobDTO jobDTO){
+<span class="nc" id="L25">        JobDTO newJob = jobService.createJob(jobDTO);</span>
+<span class="nc" id="L26">        return ResponseEntity.status(HttpStatus.CREATED).body(newJob);</span>
+    }
+
+    @GetMapping
+    public ResponseEntity&lt;PageResponse&lt;JobDTO&gt;&gt; getAllJob(
+            @RequestParam(defaultValue = &quot;0&quot;) int page,
+            @RequestParam(defaultValue = &quot;10&quot;) int size) {
+<span class="nc" id="L33">        PageResponse&lt;JobDTO&gt; jobs = jobService.getAllJob(page, size);</span>
+<span class="nc" id="L34">        return ResponseEntity.status(HttpStatus.OK).body(jobs);</span>
+    }
+
+    @GetMapping(&quot;/active&quot;)
+    public ResponseEntity&lt;PageResponse&lt;JobDTO&gt;&gt; getActiveJobs(
+            @RequestParam(defaultValue = &quot;0&quot;) int page,
+            @RequestParam(defaultValue = &quot;10&quot;) int size) {
+<span class="fc" id="L41">        PageResponse&lt;JobDTO&gt; jobs = jobService.getActiveJobs(page, size);</span>
+<span class="fc" id="L42">        return ResponseEntity.status(HttpStatus.OK).body(jobs);</span>
+    }
+
+    @PutMapping(&quot;/{id}&quot;)
+    public  ResponseEntity&lt;JobDTO&gt; updateJob(@PathVariable Long id, @Valid @RequestBody JobDTO jobDTO){
+<span class="nc" id="L47">        JobDTO jobUpdated = jobService.updateJob(id, jobDTO);</span>
+<span class="nc" id="L48">        return ResponseEntity.status(HttpStatus.OK).body(jobUpdated);</span>
+    }
+
+    @RequestMapping(value = &quot;/{id}/close&quot;, method = {RequestMethod.PUT, RequestMethod.PATCH})
+    public ResponseEntity&lt;JobDTO&gt; closeJob(@PathVariable Long id) {
+<span class="fc" id="L53">        return ResponseEntity.ok(jobService.closeJob(id));</span>
+    }
+    @GetMapping(&quot;/{id}&quot;)
+    public  ResponseEntity&lt;JobDTO&gt; getJobById(@PathVariable Long id){
+<span class="nc" id="L57">        JobDTO job = jobService.getById(id);</span>
+<span class="nc" id="L58">        return ResponseEntity.status(HttpStatus.OK).body(job);</span>
+    }
+
+
+    @DeleteMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;String&gt; deleteJob(@PathVariable Long id){
+<span class="nc" id="L64">        jobService.deleteJob(id);</span>
+<span class="nc" id="L65">        return ResponseEntity.status(HttpStatus.OK).body(&quot;Delete success&quot;);</span>
+    }
+
+    @GetMapping(&quot;/search&quot;)
+    public ResponseEntity&lt;PageResponse&lt;JobDTO&gt;&gt; searchJobs(
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String location,
+            @RequestParam(required = false) String level,
+            @RequestParam(required = false) String typeJob,
+            @RequestParam(defaultValue = &quot;0&quot;) int page,
+            @RequestParam(defaultValue = &quot;10&quot;) int size) {
+<span class="nc bnc" id="L77" title="All 4 branches missed.">        String searchName = (name != null &amp;&amp; !name.isBlank()) ? name : keyword;</span>
+<span class="nc" id="L78">        PageResponse&lt;JobDTO&gt; jobs = jobService.searchJobs(searchName, location, level, typeJob, page, size);</span>
+<span class="nc" id="L79">        return ResponseEntity.status(HttpStatus.OK).body(jobs);</span>
+    }
+
+    @GetMapping(&quot;/calculate-points&quot;)
+    public ResponseEntity&lt;Map&lt;String, Object&gt;&gt; calculatePostingPoints(
+            @RequestParam LocalDate startDate,
+            @RequestParam LocalDate endDate) {
+<span class="fc" id="L86">        int months = jobService.calculateBillingMonths(startDate, endDate);</span>
+<span class="fc" id="L87">        int totalPoints = months * JobService.POINTS_PER_MONTH;</span>
+<span class="fc" id="L88">        return ResponseEntity.ok(Map.of(</span>
+                &quot;startDate&quot;, startDate,
+                &quot;endDate&quot;, endDate,
+<span class="fc" id="L91">                &quot;months&quot;, months,</span>
+<span class="fc" id="L92">                &quot;pointsPerMonth&quot;, JobService.POINTS_PER_MONTH,</span>
+<span class="fc" id="L93">                &quot;totalPoints&quot;, totalPoints</span>
+        ));
+    }
+
+    @GetMapping(&quot;/employer/my-jobs&quot;)
+    public ResponseEntity&lt;List&lt;JobDTO&gt;&gt; getMyCompanyJobs() {
+<span class="nc" id="L99">        List&lt;JobDTO&gt; myJobs = jobService.getJobByCurrentEmployer();</span>
+<span class="nc" id="L100">        return ResponseEntity.ok(myJobs);</span>
+    }
+
+    @GetMapping(&quot;/companies/{id}&quot;)
+    public ResponseEntity&lt;List&lt;JobDTO&gt;&gt; getJobsByCompanyId(@PathVariable Long id){
+<span class="nc" id="L105">        List&lt;JobDTO&gt; jobs = jobService.getJobByCompanyId(id);</span>
+<span class="nc" id="L106">        return ResponseEntity.status(HttpStatus.OK).body(jobs);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

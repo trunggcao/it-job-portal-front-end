@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PageResponse.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.example.itjobportal.dto</a> &gt; <span class="el_source">PageResponse.java</span></div><h1>PageResponse.java</h1><pre class="source lang-java linenums">package com.example.itjobportal.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+
+/**
+ * Generic paginated response wrapper with a stable JSON structure.
+ */
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+@Builder
+public class PageResponse&lt;T&gt; {
+
+    private List&lt;T&gt; content;
+    private int page;
+    private int size;
+    private long totalElements;
+    private int totalPages;
+    private boolean first;
+    private boolean last;
+
+    public static &lt;T&gt; PageResponse&lt;T&gt; from(Page&lt;T&gt; pageData) {
+<span class="fc" id="L34">        return PageResponse.&lt;T&gt;builder()</span>
+<span class="fc" id="L35">                .content(pageData.getContent())</span>
+<span class="fc" id="L36">                .page(pageData.getNumber())</span>
+<span class="fc" id="L37">                .size(pageData.getSize())</span>
+<span class="fc" id="L38">                .totalElements(pageData.getTotalElements())</span>
+<span class="fc" id="L39">                .totalPages(pageData.getTotalPages())</span>
+<span class="fc" id="L40">                .first(pageData.isFirst())</span>
+<span class="fc" id="L41">                .last(pageData.isLast())</span>
+<span class="fc" id="L42">                .build();</span>
+    }
+
+    public static Pageable buildPageable(int page, int size) {
+<span class="fc" id="L46">        return buildPageable(page, size, Sort.by(Sort.Direction.DESC, &quot;createdAt&quot;));</span>
+    }
+
+    public static Pageable buildPageable(int page, int size, Sort sort) {
+<span class="pc bpc" id="L50" title="1 of 2 branches missed.">        if (page &lt; 0) {</span>
+<span class="nc" id="L51">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Page index must not be less than 0&quot;);</span>
+        }
+<span class="pc bpc" id="L53" title="2 of 4 branches missed.">        if (size &lt; 1 || size &gt; 100) {</span>
+<span class="nc" id="L54">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Page size must be between 1 and 100&quot;);</span>
+        }
+<span class="fc" id="L56">        return PageRequest.of(page, size, sort);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>
