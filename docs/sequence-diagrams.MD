@@ -1,6 +1,6 @@
 # Sequence Diagrams (Các luồng quan trọng nhất) — IT Job Portal
 
-Tài liệu tổng hợp các lược đồ tuần tự (Sequence Diagram) tách riêng cho từng chức năng trong hệ thống **IT Job Portal**, được đồng bộ theo mã nguồn hiện tại và [use-cases.MD](./use-cases.MD).
+Tài liệu tổng hợp các lược đồ tuần tự (Sequence Diagram) tách riêng cho từng chức năng trong hệ thống **IT Job Portal**, được đồng bộ theo mã nguồn hiện tại và [SRS_SDD.MD](./SRS_SDD.MD).
 
 ---
 

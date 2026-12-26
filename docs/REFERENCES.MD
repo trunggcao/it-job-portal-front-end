@@ -17,3 +17,17 @@
 **[7]** M. Jones, J. Bradley, and N. Sakimura, “JSON Web Token (JWT),” Internet Engineering Task Force (IETF), RFC 7519, 2015. https://datatracker.ietf.org/doc/html/rfc7519 — **`[Tài liệu ngoại ngữ — Tiêu chuẩn IETF / Tài liệu trực tuyến]`**
 
 **[8]** I. Sommerville, *Software Engineering*, 10th ed. Harlow, UK: Pearson, 2016. — **`[Tài liệu ngoại ngữ — Sách chuyên khảo]`**
+
+---
+
+## Bảng 2.2. Tài liệu ngoại ngữ đã vận dụng
+
+| Tài liệu | Nội dung vận dụng | Vị trí trong báo cáo |
+| :--- | :--- | :--- |
+| **[8]** | Quy trình kỹ thuật yêu cầu; phân loại yêu cầu chức năng và yêu cầu phi chức năng | Mục 2.1, Chương 3 |
+| **[6]** | Mô hình chất lượng sản phẩm phần mềm ISO/IEC 25010 làm khung xác định các yêu cầu phi chức năng | Mục 2.1, Mục 3.4 |
+| **[3]** | Cấu trúc User Story và tiêu chí chấp nhận (Acceptance Criteria) để đặc tả chức năng và truy vết kiểm thử | Mục 2.1, Mục 3.3, Mục 6.3 |
+| **[7]** | Cấu trúc, ký số (HS512) và xác thực không trạng thái JSON Web Token (RFC 7519) cho REST API và WebSocket | Mục 2.1, Mục 2.2, Mục 4.2, Mục 4.4 |
+| **[4]** | Giao thức kết nối hai chiều WebSocket (RFC 6455) kết hợp STOMP/SockJS để đẩy thông báo thời gian thực | Mục 2.1, Mục 2.2, Mục 4.2, Mục 4.4 |
+| **[5]** | Thiết kế pipeline tích hợp – triển khai liên tục (CI/CD), kiểm thử tự động nhiều tầng và cơ chế rollback | Mục 2.1, Chương 6, Chương 7 |
+| **[2], [1]** | Thang đo khả năng sử dụng hệ thống SUS (10 câu hỏi) và cách diễn giải mức độ hài lòng qua điểm số | Mục 2.1, Chương 8, Phụ lục H |
