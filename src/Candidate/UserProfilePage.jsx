@@ -4,6 +4,7 @@ import apiService from '../service/apiService';
 import Pagination from '../components/Pagination';
 import { getPageData } from '../utils/pagination';
 import { formatDate } from '../utils/dateTime';
+import { getResumeStatusMeta } from '../utils/resumeStatus';
 
 function UserProfilePage() {
     const [appliedJobs, setAppliedJobs] = useState([]);
@@ -37,44 +38,12 @@ function UserProfilePage() {
     }, [currentPage]);
 
     const renderStatusBadge = (status) => {
-        switch (status) {
-            case 'PENDING':
-                return (
-                    <span className="badge bg-warning text-dark px-2.5 py-1.5 rounded-pill fw-semibold small">
-                        Đã gửi
-                    </span>
-                );
-            case 'REVIEWING':
-                return (
-                    <span className="badge bg-primary px-2.5 py-1.5 rounded-pill fw-semibold small">
-                        Đã xem
-                    </span>
-                );
-            case 'APPROVED':
-                return (
-                    <span className="badge bg-success px-2.5 py-1.5 rounded-pill fw-semibold small">
-                        Đã duyệt
-                    </span>
-                );
-            case 'REJECTED':
-                return (
-                    <span className="badge bg-danger px-2.5 py-1.5 rounded-pill fw-semibold small">
-                        Từ chối
-                    </span>
-                );
-            case 'SUCCESS':
-                return (
-                    <span className="badge bg-success px-2.5 py-1.5 rounded-pill fw-semibold small">
-                        Thành công
-                    </span>
-                );
-            default:
-                return (
-                    <span className="badge bg-secondary px-2.5 py-1.5 rounded-pill fw-semibold small">
-                        {status || 'Không xác định'}
-                    </span>
-                );
-        }
+        const { label, badgeClass } = getResumeStatusMeta(status);
+        return (
+            <span className={`badge px-2.5 py-1.5 rounded-pill fw-semibold small ${badgeClass}`}>
+                {label}
+            </span>
+        );
     };
 
     if (loading) {

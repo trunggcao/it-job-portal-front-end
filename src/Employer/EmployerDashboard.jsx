@@ -5,6 +5,8 @@ import apiService from '../service/apiService';
 import Pagination from '../components/Pagination';
 import { getPageData } from '../utils/pagination';
 import { formatDateTime } from '../utils/dateTime';
+import { getApiErrorMessage } from '../utils/apiError';
+import { getResumeStatusMeta, RESUME_FILTER_OPTIONS } from '../utils/resumeStatus';
 
 function EmployerDashboard() {
     const [jobs, setJobs] = useState([]);
@@ -19,6 +21,9 @@ function EmployerDashboard() {
     const [currentResumes, setCurrentResumes] = useState([]);
     const [loadingResumes, setLoadingResumes] = useState(false);
     const [downloadingResumeId, setDownloadingResumeId] = useState(null);
+    const [updatingResumeId, setUpdatingResumeId] = useState(null);
+    const [resumeStatusFilter, setResumeStatusFilter] = useState('ALL');
+    const [rejectConfirmResume, setRejectConfirmResume] = useState(null);
     const [resumeDownloadError, setResumeDownloadError] = useState(null);
     const [closingJobId, setClosingJobId] = useState(null);
     const [resumeCurrentPage, setResumeCurrentPage] = useState(0);
@@ -82,8 +87,43 @@ function EmployerDashboard() {
         setSelectedJob(job);
         setCurrentResumes([]);
         setResumeDownloadError(null);
+        setResumeStatusFilter('ALL');
+        setRejectConfirmResume(null);
         setResumeCurrentPage(0);
         await fetchJobResumes(job.id, 0);
+    };
+
+    const decrementPendingCount = (jobId) => {
+        if (!jobId) return;
+        setJobs((prevJobs) => prevJobs.map((item) => (
+            item.id === jobId
+                ? { ...item, pendingResumesCount: Math.max(0, (item.pendingResumesCount || 0) - 1) }
+                : item
+        )));
+    };
+
+    const handleUpdateResumeStatus = async (resume, targetStatus) => {
+        setUpdatingResumeId(resume.id);
+        setRejectConfirmResume(null);
+        try {
+            await apiService.updateResumeStatus(resume.id, targetStatus);
+            setCurrentResumes((resumes) => resumes.map((item) => (
+                item.id === resume.id ? { ...item, status: targetStatus } : item
+            )));
+            if (resume.status === 'PENDING') {
+                decrementPendingCount(selectedJob?.id);
+            }
+            const candidateName = resume.userFullName || resume.userName || `#${resume.id}`;
+            toast.success(
+                targetStatus === 'SUCCESS'
+                    ? `Đã chấp nhận hồ sơ của ${candidateName}.`
+                    : `Đã từ chối hồ sơ của ${candidateName}.`
+            );
+        } catch (err) {
+            toast.error(getApiErrorMessage(err, 'Không thể cập nhật trạng thái hồ sơ.'));
+        } finally {
+            setUpdatingResumeId(null);
+        }
     };
 
     const handleCloseJob = async (job) => {
@@ -125,6 +165,9 @@ function EmployerDashboard() {
 
         try {
             const response = await apiService.downloadResume(resume.id);
+            if (resume.status === 'PENDING') {
+                decrementPendingCount(jobId);
+            }
             setCurrentResumes((resumes) => resumes.map((item) => (
                 item.id === resume.id && item.status === 'PENDING'
                     ? { ...item, status: 'REVIEWING' }
@@ -401,7 +444,7 @@ function EmployerDashboard() {
 
             {/* === POPUP MODAL XEM CV === */}
             <div className="modal fade" id="resumeModal" tabIndex="-1" aria-labelledby="resumeModalLabel" aria-hidden="true">
-                <div className="modal-dialog modal-lg modal-dialog-centered">
+                <div className="modal-dialog modal-xl modal-dialog-centered">
                     <div className="modal-content border-0 shadow">
                         <div className="modal-header bg-light">
                             <h5 className="modal-title fw-bold text-dark" id="resumeModalLabel">
@@ -416,6 +459,23 @@ function EmployerDashboard() {
                                     <i className="bi bi-exclamation-circle-fill me-2"></i>{resumeDownloadError}
                                 </div>
                             )}
+                            {!loadingResumes && currentResumes.length > 0 && (
+                                <div className="d-flex flex-wrap gap-2 mb-3">
+                                    {RESUME_FILTER_OPTIONS.map((option) => (
+                                        <button
+                                            key={option.value}
+                                            type="button"
+                                            className={`btn btn-sm rounded-pill px-3 fw-medium ${resumeStatusFilter === option.value
+                                                ? 'btn-primary'
+                                                : 'btn-outline-secondary'
+                                                }`}
+                                            onClick={() => setResumeStatusFilter(option.value)}
+                                        >
+                                            {option.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
                             {loadingResumes ? (
                                 <div className="text-center py-5 text-secondary">
                                     <div className="spinner-border text-primary spinner-border-sm mb-2" role="status"></div>
@@ -426,71 +486,96 @@ function EmployerDashboard() {
                                     <i className="bi bi-folder-x fs-1 d-block text-muted mb-3"></i>
                                     Chưa có hồ sơ ứng viên nào nộp đơn ứng tuyển cho vị trí này.
                                 </div>
-                            ) : (
-                                <div className="table-responsive">
-                                    <table className="table table-sm align-middle small mb-0">
-                                        <thead className="table-light text-secondary fw-semibold">
-                                            <tr>
-                                                <th>Tên ứng viên</th>
-                                                <th>Email liên lạc</th>
-                                                <th>Ngày nộp đơn</th>
-                                                <th>Trạng thái hồ sơ</th>
-                                                <th className="text-end">Tệp đính kèm</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {currentResumes.map((res) => (
-                                                <tr key={res.id}>
-                                                    <td className="fw-bold text-dark">{res.userFullName || res.userName}</td>
-                                                    <td className="text-secondary">{res.userEmail || res.email}</td>
-                                                    <td className="text-muted">{formatDateTime(res.createdAt)}</td>
-                                                    <td>
-                                                        <span className={`badge px-2 py-1 ${res.status === 'PENDING'
-                                                            ? 'bg-warning-subtle text-warning'
-                                                            : res.status === 'REVIEWING'
-                                                                ? 'bg-primary-subtle text-primary'
-                                                                : res.status === 'REJECTED'
-                                                                    ? 'bg-danger-subtle text-danger'
-                                                                    : 'bg-success-subtle text-success'
-                                                            }`}>
-                                                            {res.status === 'PENDING'
-                                                                ? 'Chờ kiểm duyệt'
-                                                                : res.status === 'REVIEWING'
-                                                                    ? 'Đang xem xét'
-                                                                    : res.status === 'REJECTED'
-                                                                        ? 'Đã từ chối'
-                                                                        : res.status === 'APPROVED'
-                                                                            ? 'Đã duyệt'
-                                                                            : res.status === 'SUCCESS'
-                                                                                ? 'Đã tuyển dụng'
-                                                                                : 'Đã tiếp nhận'}
-                                                        </span>
-                                                    </td>
-                                                    <td className="text-end">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleDownloadResume(res)}
-                                                            disabled={downloadingResumeId !== null}
-                                                            className="btn btn-primary btn-xs font-weight-bold px-2 text-white shadow-sm"
-                                                        >
-                                                            {downloadingResumeId === res.id ? (
-                                                                <>
-                                                                    <span className="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
-                                                                    Đang tải...
-                                                                </>
-                                                            ) : (
-                                                                <>
-                                                                    <i className="bi bi-download me-1"></i> Tải CV
-                                                                </>
-                                                            )}
-                                                        </button>
-                                                    </td>
+                            ) : (() => {
+                                const filteredResumes = resumeStatusFilter === 'ALL'
+                                    ? currentResumes
+                                    : currentResumes.filter((item) => item.status === resumeStatusFilter);
+
+                                if (filteredResumes.length === 0) {
+                                    return (
+                                        <div className="text-center py-4 text-muted small">
+                                            Không có hồ sơ nào thuộc trạng thái đang chọn trên trang này.
+                                        </div>
+                                    );
+                                }
+
+                                return (
+                                    <div className="table-responsive">
+                                        <table className="table table-sm align-middle small mb-0">
+                                            <thead className="table-light text-secondary fw-semibold">
+                                                <tr>
+                                                    <th>Tên ứng viên</th>
+                                                    <th>Email liên lạc</th>
+                                                    <th>Ngày nộp đơn</th>
+                                                    <th>Trạng thái hồ sơ</th>
+                                                    <th className="text-end">Thao tác</th>
                                                 </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            )}
+                                            </thead>
+                                            <tbody>
+                                                {filteredResumes.map((res) => {
+                                                    const { label, badgeClass } = getResumeStatusMeta(res.status);
+                                                    const canDecide = res.status === 'PENDING' || res.status === 'REVIEWING';
+                                                    const isBusy = updatingResumeId === res.id || downloadingResumeId === res.id;
+
+                                                    return (
+                                                        <tr key={res.id}>
+                                                            <td className="fw-bold text-dark">{res.userFullName || res.userName}</td>
+                                                            <td className="text-secondary">{res.userEmail || res.email}</td>
+                                                            <td className="text-muted">{formatDateTime(res.createdAt)}</td>
+                                                            <td>
+                                                                <span className={`badge rounded-pill px-2.5 py-1 ${badgeClass}`}>
+                                                                    {label}
+                                                                </span>
+                                                            </td>
+                                                            <td className="text-end text-nowrap">
+                                                                <div className="d-inline-flex align-items-center justify-content-end gap-2">
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => handleDownloadResume(res)}
+                                                                        disabled={downloadingResumeId !== null || updatingResumeId === res.id}
+                                                                        className="btn btn-primary btn-sm px-2.5 py-1 text-white shadow-sm"
+                                                                    >
+                                                                        {downloadingResumeId === res.id ? (
+                                                                            <>
+                                                                                <span className="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                                                                                Đang tải...
+                                                                            </>
+                                                                        ) : (
+                                                                            <>
+                                                                                <i className="bi bi-download me-1"></i> Tải CV
+                                                                            </>
+                                                                        )}
+                                                                    </button>
+                                                                    {canDecide && (
+                                                                        <>
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() => handleUpdateResumeStatus(res, 'SUCCESS')}
+                                                                                disabled={isBusy || updatingResumeId !== null}
+                                                                                className="btn btn-success btn-sm px-2.5 py-1 fw-medium shadow-sm"
+                                                                            >
+                                                                                <i className="bi bi-check-lg me-1"></i> Chấp nhận
+                                                                            </button>
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() => setRejectConfirmResume(res)}
+                                                                                disabled={isBusy || updatingResumeId !== null}
+                                                                                className="btn btn-danger btn-sm px-2.5 py-1 fw-medium shadow-sm"
+                                                                            >
+                                                                                <i className="bi bi-x-lg me-1"></i> Từ chối
+                                                                            </button>
+                                                                        </>
+                                                                    )}
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                })}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                );
+                            })()}
                         </div>
                         <div className="px-4 pb-3">
                             <Pagination
@@ -514,6 +599,61 @@ function EmployerDashboard() {
                     </div>
                 </div>
             </div>
+
+            {rejectConfirmResume && (
+                <div
+                    className="modal fade show d-block"
+                    tabIndex="-1"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="rejectResumeModalLabel"
+                    style={{ backgroundColor: 'rgba(0, 0, 0, 0.55)', zIndex: 1065 }}
+                    onClick={() => { if (updatingResumeId === null) setRejectConfirmResume(null); }}
+                >
+                    <div className="modal-dialog modal-dialog-centered" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-content border-0 shadow-lg">
+                            <div className="modal-header border-bottom-0 pb-0">
+                                <h5 className="modal-title fw-bold text-dark" id="rejectResumeModalLabel">
+                                    <i className="bi bi-exclamation-triangle-fill text-danger me-2"></i>
+                                    Xác nhận từ chối hồ sơ
+                                </h5>
+                                <button
+                                    type="button"
+                                    className="btn-close"
+                                    aria-label="Đóng"
+                                    disabled={updatingResumeId !== null}
+                                    onClick={() => setRejectConfirmResume(null)}
+                                />
+                            </div>
+                            <div className="modal-body py-3 text-secondary">
+                                Bạn có chắc chắn muốn từ chối hồ sơ của{' '}
+                                <strong className="text-dark">
+                                    {rejectConfirmResume.userFullName || rejectConfirmResume.userName || `#${rejectConfirmResume.id}`}
+                                </strong>
+                                ? Sau khi chốt kết quả sẽ không thể thay đổi lại.
+                            </div>
+                            <div className="modal-footer border-top-0 pt-0">
+                                <button
+                                    type="button"
+                                    className="btn btn-sm btn-outline-secondary px-3"
+                                    disabled={updatingResumeId !== null}
+                                    onClick={() => setRejectConfirmResume(null)}
+                                >
+                                    Hủy bỏ
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-sm btn-danger fw-semibold px-3"
+                                    disabled={updatingResumeId !== null}
+                                    onClick={() => handleUpdateResumeStatus(rejectConfirmResume, 'REJECTED')}
+                                >
+                                    Xác nhận từ chối
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

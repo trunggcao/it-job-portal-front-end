@@ -100,6 +100,11 @@ const apiService = {
             responseType: 'blob',
         });
     },
+    updateResumeStatus: (resumeId, status) => {
+        return axiosClient.put(`/recruiter/resumes/${resumeId}/status`, null, {
+            params: { status },
+        });
+    },
 
     //skill API
 

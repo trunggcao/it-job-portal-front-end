@@ -28,6 +28,16 @@ const NOTIFICATION_META = {
         badgeClass: 'bg-primary-subtle text-primary',
         route: null,
     },
+    RESUME_SUCCESS: {
+        icon: 'bi-check-circle-fill',
+        badgeClass: 'bg-success-subtle text-success',
+        route: '/profile',
+    },
+    RESUME_REJECTED: {
+        icon: 'bi-x-circle-fill',
+        badgeClass: 'bg-danger-subtle text-danger',
+        route: '/profile',
+    },
 };
 
 const DEFAULT_META = {
@@ -183,9 +193,9 @@ function NotificationBell({ token }) {
                                 ? `${incoming.title}${incoming.message ? `: ${incoming.message}` : ''}`
                                 : (incoming.message || 'Bạn có thông báo mới');
 
-                            if (incoming.type === 'COMPANY_VERIFICATION_REJECTED') {
+                            if (incoming.type === 'COMPANY_VERIFICATION_REJECTED' || incoming.type === 'RESUME_REJECTED') {
                                 toast.error(toastContent);
-                            } else if (incoming.type === 'COMPANY_VERIFICATION_APPROVED') {
+                            } else if (incoming.type === 'COMPANY_VERIFICATION_APPROVED' || incoming.type === 'RESUME_SUCCESS') {
                                 toast.success(toastContent);
                             } else {
                                 toast.info(toastContent);
