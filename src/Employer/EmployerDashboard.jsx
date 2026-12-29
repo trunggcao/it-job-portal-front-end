@@ -27,6 +27,7 @@ function EmployerDashboard() {
     const [rejectConfirmResume, setRejectConfirmResume] = useState(null);
     const [resumeDownloadError, setResumeDownloadError] = useState(null);
     const [closingJobId, setClosingJobId] = useState(null);
+    const [closeConfirmJob, setCloseConfirmJob] = useState(null);
     const [resumeCurrentPage, setResumeCurrentPage] = useState(0);
     const [resumeTotalPages, setResumeTotalPages] = useState(0);
     const resumePageSize = 10;
@@ -128,7 +129,7 @@ function EmployerDashboard() {
     };
 
     const handleCloseJob = async (job) => {
-        if (!window.confirm(`Bạn có chắc chắn muốn đóng tin "${job.name}"?`)) return;
+        if (!job) return;
 
         try {
             setClosingJobId(job.id);
@@ -141,9 +142,10 @@ function EmployerDashboard() {
             ));
             toast.success('Đã đóng tin tuyển dụng thành công.');
         } catch (err) {
-            toast.error(err.response?.data?.message || 'Không thể đóng tin tuyển dụng.');
+            toast.error(getApiErrorMessage(err, 'Không thể đóng tin tuyển dụng.'));
         } finally {
             setClosingJobId(null);
+            setCloseConfirmJob(null);
         }
     };
 
@@ -413,20 +415,22 @@ function EmployerDashboard() {
                                                 >
                                                     <i className="bi bi-people-fill me-1"></i>Xem CV
                                                 </button>
-                                                <Link
-                                                    to={`/employer/update-job/${job.id}`}
-                                                    className="btn btn-outline-warning btn-sm d-inline-flex align-items-center justify-content-center px-2 py-1"
-                                                    title="Sửa bài đăng"
-                                                    aria-label="Sửa bài đăng"
-                                                >
-                                                    <i className="bi bi-pencil-square"></i>
-                                                </Link>
+                                                {job.status !== 'CLOSED' && (
+                                                    <Link
+                                                        to={`/employer/update-job/${job.id}`}
+                                                        className="btn btn-outline-warning btn-sm d-inline-flex align-items-center justify-content-center px-2 py-1"
+                                                        title="Sửa bài đăng"
+                                                        aria-label="Sửa bài đăng"
+                                                    >
+                                                        <i className="bi bi-pencil-square"></i>
+                                                    </Link>
+                                                )}
                                                 {job.status !== 'CLOSED' && job.status !== 'EXPIRED' && job.status !== 'REJECTED' && (
                                                     <button
                                                         type="button"
                                                         className="btn btn-outline-danger btn-sm d-inline-flex align-items-center fw-medium px-2.5 py-1 text-nowrap"
                                                         disabled={closingJobId === job.id}
-                                                        onClick={() => handleCloseJob(job)}
+                                                        onClick={() => setCloseConfirmJob(job)}
                                                         title="Đóng tin tuyển dụng"
                                                     >
                                                         <i className="bi bi-x-circle me-1"></i>
@@ -605,24 +609,56 @@ function EmployerDashboard() {
                 </div>
             </div>
 
-            <ConfirmActionModal
-                show={Boolean(rejectConfirmResume)}
-                title="Xác nhận từ chối hồ sơ"
-                message={(
-                    <>
-                        Bạn có chắc chắn muốn từ chối hồ sơ của{' '}
-                        <strong className="text-dark">
-                            {rejectConfirmResume?.userFullName || rejectConfirmResume?.userName || `#${rejectConfirmResume?.id}`}
-                        </strong>
-                        ? Sau khi chốt kết quả sẽ không thể thay đổi lại.
-                    </>
-                )}
-                confirmText="Xác nhận từ chối"
-                loading={updatingResumeId !== null}
-                zIndex={1065}
-                onClose={() => setRejectConfirmResume(null)}
-                onConfirm={() => handleUpdateResumeStatus(rejectConfirmResume, 'REJECTED')}
-            />
+            {(() => {
+                const confirmProps = rejectConfirmResume
+                    ? {
+                        title: 'Xác nhận từ chối hồ sơ',
+                        message: (
+                            <>
+                                Bạn có chắc chắn muốn từ chối hồ sơ của{' '}
+                                <strong className="text-dark">
+                                    {rejectConfirmResume.userFullName || rejectConfirmResume.userName || `#${rejectConfirmResume.id}`}
+                                </strong>
+                                ? Sau khi chốt kết quả sẽ không thể thay đổi lại.
+                            </>
+                        ),
+                        confirmText: 'Xác nhận từ chối',
+                        loading: updatingResumeId !== null,
+                        zIndex: 1065,
+                        onClose: () => setRejectConfirmResume(null),
+                        onConfirm: () => handleUpdateResumeStatus(rejectConfirmResume, 'REJECTED'),
+                    }
+                    : closeConfirmJob
+                        ? {
+                            title: 'Xác nhận đóng tin tuyển dụng',
+                            message: (
+                                <>
+                                    Bạn có chắc chắn muốn đóng tin{' '}
+                                    <strong className="text-dark">"{closeConfirmJob.name}"</strong>
+                                    ? Sau khi đóng, tin sẽ ngừng nhận hồ sơ mới và không còn chỉnh sửa được.
+                                </>
+                            ),
+                            confirmText: 'Xác nhận đóng tin',
+                            loading: closingJobId !== null,
+                            zIndex: 1055,
+                            onClose: () => setCloseConfirmJob(null),
+                            onConfirm: () => handleCloseJob(closeConfirmJob),
+                        }
+                        : null;
+
+                return (
+                    <ConfirmActionModal
+                        show={Boolean(confirmProps)}
+                        title={confirmProps?.title || ''}
+                        message={confirmProps?.message || null}
+                        confirmText={confirmProps?.confirmText}
+                        loading={Boolean(confirmProps?.loading)}
+                        zIndex={confirmProps?.zIndex}
+                        onClose={confirmProps?.onClose || (() => {})}
+                        onConfirm={confirmProps?.onConfirm || (() => {})}
+                    />
+                );
+            })()}
         </div>
     );
 }

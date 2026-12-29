@@ -148,17 +148,10 @@ function UserProfilePage() {
                                             {renderStatusBadge(item.status)}
                                         </td>
                                         <td className="text-end pe-3 text-nowrap">
-                                            <Link
-                                                to={`/jobs/${item.jobId || item.id}`}
-                                                className="btn btn-light btn-sm text-primary border-light-subtle"
-                                                title="Xem chi tiết công việc"
-                                            >
-                                                <i className="bi bi-eye-fill"></i>
-                                            </Link>
                                             {item.status === 'PENDING' && (
                                                 <button
                                                     type="button"
-                                                    className="btn btn-outline-danger btn-sm ms-2"
+                                                    className="btn btn-outline-danger btn-sm me-2"
                                                     onClick={() => setWithdrawConfirmItem(item)}
                                                     disabled={withdrawingId === item.id}
                                                 >
@@ -166,6 +159,13 @@ function UserProfilePage() {
                                                     Rút hồ sơ
                                                 </button>
                                             )}
+                                            <Link
+                                                to={`/jobs/${item.jobId || item.id}`}
+                                                className="btn btn-light btn-sm text-primary border-light-subtle"
+                                                title="Xem chi tiết công việc"
+                                            >
+                                                <i className="bi bi-eye-fill"></i>
+                                            </Link>
                                         </td>
                                     </tr>
                                 ))}

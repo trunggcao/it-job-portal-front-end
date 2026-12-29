@@ -128,14 +128,6 @@ function AdminUsers() {
                                 )}
                             </button>
                         </form>
-
-                        <button
-                            className="btn btn-primary btn-sm fw-semibold px-3 text-nowrap"
-                            style={{ height: '31px', borderRadius: '6px' }}
-                            onClick={() => alert('Chức năng thêm người dùng')}
-                        >
-                            <i className="bi bi-plus-lg me-1"></i>Thêm User
-                        </button>
                     </div>
                 </div>
 
