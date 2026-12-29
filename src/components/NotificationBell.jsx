@@ -43,6 +43,11 @@ const NOTIFICATION_META = {
         badgeClass: 'bg-warning-subtle text-warning-emphasis',
         route: '/employer/dashboard',
     },
+    JOB_EXPIRED: {
+        icon: 'bi-clock-history',
+        badgeClass: 'bg-warning-subtle text-warning-emphasis',
+        route: '/employer/dashboard',
+    },
 };
 
 const DEFAULT_META = {
