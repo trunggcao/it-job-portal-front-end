@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import apiService from '../service/apiService';
 import Pagination from '../components/Pagination';
+import ConfirmActionModal from '../components/ConfirmActionModal';
 import { getPageData } from '../utils/pagination';
 import { formatDate } from '../utils/dateTime';
+import { getApiErrorMessage } from '../utils/apiError';
 import { getResumeStatusMeta } from '../utils/resumeStatus';
 
 function UserProfilePage() {
@@ -13,29 +16,62 @@ function UserProfilePage() {
     const [currentPage, setCurrentPage] = useState(0);
     const [totalPages, setTotalPages] = useState(0);
     const [totalElements, setTotalElements] = useState(0);
+    const [withdrawConfirmItem, setWithdrawConfirmItem] = useState(null);
+    const [withdrawingId, setWithdrawingId] = useState(null);
     const pageSize = 10;
 
-    useEffect(() => {
-        const fetchAppliedJobs = async () => {
-            try {
-                setLoading(true);
-                setError(null);
+    const fetchAppliedJobs = useCallback(async () => {
+        try {
+            setLoading(true);
+            setError(null);
 
-                const response = await apiService.getMyAppliedJobs({ page: currentPage, size: pageSize });
-                const pageData = getPageData(response);
-                setAppliedJobs(pageData.content);
-                setTotalPages(pageData.totalPages);
-                setTotalElements(pageData.totalElements);
-            } catch (err) {
-                console.error('Lỗi kết nối API:', err);
-                setError('Không thể kết nối đến máy chủ hoặc phiên đăng nhập đã hết hạn.');
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchAppliedJobs();
+            const response = await apiService.getMyAppliedJobs({ page: currentPage, size: pageSize });
+            const pageData = getPageData(response);
+            setAppliedJobs(pageData.content);
+            setTotalPages(pageData.totalPages);
+            setTotalElements(pageData.totalElements);
+        } catch (err) {
+            console.error('Lỗi kết nối API:', err);
+            setError('Không thể kết nối đến máy chủ hoặc phiên đăng nhập đã hết hạn.');
+        } finally {
+            setLoading(false);
+        }
     }, [currentPage]);
+
+    useEffect(() => {
+        let isActive = true;
+        Promise.resolve().then(() => {
+            if (isActive) {
+                return fetchAppliedJobs();
+            }
+            return undefined;
+        });
+        return () => {
+            isActive = false;
+        };
+    }, [fetchAppliedJobs]);
+
+    const handleConfirmWithdraw = async () => {
+        if (!withdrawConfirmItem) return;
+        const targetItem = withdrawConfirmItem;
+        setWithdrawingId(targetItem.id);
+        setWithdrawConfirmItem(null);
+
+        try {
+            await apiService.withdrawResume(targetItem.id);
+            setAppliedJobs((prev) => prev.map((item) => (
+                item.id === targetItem.id ? { ...item, status: 'WITHDRAWN' } : item
+            )));
+            toast.success('Đã rút hồ sơ thành công.');
+        } catch (err) {
+            toast.error(getApiErrorMessage(err, 'Không thể rút hồ sơ.'));
+            if (err?.response?.status === 400) {
+                await fetchAppliedJobs();
+            }
+        } finally {
+            setWithdrawingId(null);
+        }
+    };
 
     const renderStatusBadge = (status) => {
         const { label, badgeClass } = getResumeStatusMeta(status);
@@ -111,7 +147,7 @@ function UserProfilePage() {
                                         <td className="text-center">
                                             {renderStatusBadge(item.status)}
                                         </td>
-                                        <td className="text-end pe-3">
+                                        <td className="text-end pe-3 text-nowrap">
                                             <Link
                                                 to={`/jobs/${item.jobId || item.id}`}
                                                 className="btn btn-light btn-sm text-primary border-light-subtle"
@@ -119,6 +155,17 @@ function UserProfilePage() {
                                             >
                                                 <i className="bi bi-eye-fill"></i>
                                             </Link>
+                                            {item.status === 'PENDING' && (
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-outline-danger btn-sm ms-2"
+                                                    onClick={() => setWithdrawConfirmItem(item)}
+                                                    disabled={withdrawingId === item.id}
+                                                >
+                                                    <i className="bi bi-arrow-counterclockwise me-1"></i>
+                                                    Rút hồ sơ
+                                                </button>
+                                            )}
                                         </td>
                                     </tr>
                                 ))}
@@ -133,6 +180,24 @@ function UserProfilePage() {
                     loading={loading}
                 />
             </div>
+
+            <ConfirmActionModal
+                show={Boolean(withdrawConfirmItem)}
+                title="Xác nhận rút hồ sơ"
+                message={(
+                    <>
+                        Bạn có chắc chắn muốn rút hồ sơ khỏi vị trí{' '}
+                        <strong className="text-dark">
+                            {withdrawConfirmItem?.jobName || `#${withdrawConfirmItem?.id}`}
+                        </strong>
+                        ? Sau khi rút, nhà tuyển dụng sẽ không thể tải hoặc xử lý hồ sơ này nữa.
+                    </>
+                )}
+                confirmText="Xác nhận rút"
+                loading={withdrawingId !== null}
+                onClose={() => setWithdrawConfirmItem(null)}
+                onConfirm={handleConfirmWithdraw}
+            />
         </div>
     );
 }

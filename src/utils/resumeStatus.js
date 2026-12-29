@@ -15,6 +15,10 @@ export const RESUME_STATUS_CONFIG = {
         label: 'Từ chối',
         badgeClass: 'bg-danger-subtle text-danger border border-danger-subtle',
     },
+    WITHDRAWN: {
+        label: 'Đã rút hồ sơ',
+        badgeClass: 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
+    },
 };
 
 export const RESUME_FILTER_OPTIONS = [
@@ -23,6 +27,7 @@ export const RESUME_FILTER_OPTIONS = [
     { value: 'REVIEWING', label: 'Đang xem xét' },
     { value: 'SUCCESS', label: 'Đạt' },
     { value: 'REJECTED', label: 'Từ chối' },
+    { value: 'WITHDRAWN', label: 'Đã rút' },
 ];
 
 /** Return label and Bootstrap badge classes for a resume workflow status. */

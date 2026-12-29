@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import apiService from '../service/apiService';
 import Pagination from '../components/Pagination';
+import ConfirmActionModal from '../components/ConfirmActionModal';
 import { getPageData } from '../utils/pagination';
 import { formatDateTime } from '../utils/dateTime';
 import { getApiErrorMessage } from '../utils/apiError';
@@ -528,45 +529,49 @@ function EmployerDashboard() {
                                                                 </span>
                                                             </td>
                                                             <td className="text-end text-nowrap">
-                                                                <div className="d-inline-flex align-items-center justify-content-end gap-2">
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => handleDownloadResume(res)}
-                                                                        disabled={downloadingResumeId !== null || updatingResumeId === res.id}
-                                                                        className="btn btn-primary btn-sm px-2.5 py-1 text-white shadow-sm"
-                                                                    >
-                                                                        {downloadingResumeId === res.id ? (
+                                                                {res.status === 'WITHDRAWN' ? (
+                                                                    <span className="text-muted fst-italic">Ứng viên đã rút</span>
+                                                                ) : (
+                                                                    <div className="d-inline-flex align-items-center justify-content-end gap-2">
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => handleDownloadResume(res)}
+                                                                            disabled={downloadingResumeId !== null || updatingResumeId === res.id}
+                                                                            className="btn btn-primary btn-sm px-2.5 py-1 text-white shadow-sm"
+                                                                        >
+                                                                            {downloadingResumeId === res.id ? (
+                                                                                <>
+                                                                                    <span className="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                                                                                    Đang tải...
+                                                                                </>
+                                                                            ) : (
+                                                                                <>
+                                                                                    <i className="bi bi-download me-1"></i> Tải CV
+                                                                                </>
+                                                                            )}
+                                                                        </button>
+                                                                        {canDecide && (
                                                                             <>
-                                                                                <span className="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
-                                                                                Đang tải...
-                                                                            </>
-                                                                        ) : (
-                                                                            <>
-                                                                                <i className="bi bi-download me-1"></i> Tải CV
+                                                                                <button
+                                                                                    type="button"
+                                                                                    onClick={() => handleUpdateResumeStatus(res, 'SUCCESS')}
+                                                                                    disabled={isBusy || updatingResumeId !== null}
+                                                                                    className="btn btn-success btn-sm px-2.5 py-1 fw-medium shadow-sm"
+                                                                                >
+                                                                                    <i className="bi bi-check-lg me-1"></i> Chấp nhận
+                                                                                </button>
+                                                                                <button
+                                                                                    type="button"
+                                                                                    onClick={() => setRejectConfirmResume(res)}
+                                                                                    disabled={isBusy || updatingResumeId !== null}
+                                                                                    className="btn btn-danger btn-sm px-2.5 py-1 fw-medium shadow-sm"
+                                                                                >
+                                                                                    <i className="bi bi-x-lg me-1"></i> Từ chối
+                                                                                </button>
                                                                             </>
                                                                         )}
-                                                                    </button>
-                                                                    {canDecide && (
-                                                                        <>
-                                                                            <button
-                                                                                type="button"
-                                                                                onClick={() => handleUpdateResumeStatus(res, 'SUCCESS')}
-                                                                                disabled={isBusy || updatingResumeId !== null}
-                                                                                className="btn btn-success btn-sm px-2.5 py-1 fw-medium shadow-sm"
-                                                                            >
-                                                                                <i className="bi bi-check-lg me-1"></i> Chấp nhận
-                                                                            </button>
-                                                                            <button
-                                                                                type="button"
-                                                                                onClick={() => setRejectConfirmResume(res)}
-                                                                                disabled={isBusy || updatingResumeId !== null}
-                                                                                className="btn btn-danger btn-sm px-2.5 py-1 fw-medium shadow-sm"
-                                                                            >
-                                                                                <i className="bi bi-x-lg me-1"></i> Từ chối
-                                                                            </button>
-                                                                        </>
-                                                                    )}
-                                                                </div>
+                                                                    </div>
+                                                                )}
                                                             </td>
                                                         </tr>
                                                     );
@@ -600,60 +605,24 @@ function EmployerDashboard() {
                 </div>
             </div>
 
-            {rejectConfirmResume && (
-                <div
-                    className="modal fade show d-block"
-                    tabIndex="-1"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="rejectResumeModalLabel"
-                    style={{ backgroundColor: 'rgba(0, 0, 0, 0.55)', zIndex: 1065 }}
-                    onClick={() => { if (updatingResumeId === null) setRejectConfirmResume(null); }}
-                >
-                    <div className="modal-dialog modal-dialog-centered" onClick={(e) => e.stopPropagation()}>
-                        <div className="modal-content border-0 shadow-lg">
-                            <div className="modal-header border-bottom-0 pb-0">
-                                <h5 className="modal-title fw-bold text-dark" id="rejectResumeModalLabel">
-                                    <i className="bi bi-exclamation-triangle-fill text-danger me-2"></i>
-                                    Xác nhận từ chối hồ sơ
-                                </h5>
-                                <button
-                                    type="button"
-                                    className="btn-close"
-                                    aria-label="Đóng"
-                                    disabled={updatingResumeId !== null}
-                                    onClick={() => setRejectConfirmResume(null)}
-                                />
-                            </div>
-                            <div className="modal-body py-3 text-secondary">
-                                Bạn có chắc chắn muốn từ chối hồ sơ của{' '}
-                                <strong className="text-dark">
-                                    {rejectConfirmResume.userFullName || rejectConfirmResume.userName || `#${rejectConfirmResume.id}`}
-                                </strong>
-                                ? Sau khi chốt kết quả sẽ không thể thay đổi lại.
-                            </div>
-                            <div className="modal-footer border-top-0 pt-0">
-                                <button
-                                    type="button"
-                                    className="btn btn-sm btn-outline-secondary px-3"
-                                    disabled={updatingResumeId !== null}
-                                    onClick={() => setRejectConfirmResume(null)}
-                                >
-                                    Hủy bỏ
-                                </button>
-                                <button
-                                    type="button"
-                                    className="btn btn-sm btn-danger fw-semibold px-3"
-                                    disabled={updatingResumeId !== null}
-                                    onClick={() => handleUpdateResumeStatus(rejectConfirmResume, 'REJECTED')}
-                                >
-                                    Xác nhận từ chối
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <ConfirmActionModal
+                show={Boolean(rejectConfirmResume)}
+                title="Xác nhận từ chối hồ sơ"
+                message={(
+                    <>
+                        Bạn có chắc chắn muốn từ chối hồ sơ của{' '}
+                        <strong className="text-dark">
+                            {rejectConfirmResume?.userFullName || rejectConfirmResume?.userName || `#${rejectConfirmResume?.id}`}
+                        </strong>
+                        ? Sau khi chốt kết quả sẽ không thể thay đổi lại.
+                    </>
+                )}
+                confirmText="Xác nhận từ chối"
+                loading={updatingResumeId !== null}
+                zIndex={1065}
+                onClose={() => setRejectConfirmResume(null)}
+                onConfirm={() => handleUpdateResumeStatus(rejectConfirmResume, 'REJECTED')}
+            />
         </div>
     );
 }

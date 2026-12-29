@@ -78,6 +78,9 @@ const apiService = {
     getMyAppliedJobs: (params = {}) => {
         return axiosClient.get('/candidate/resumes/my-apply', { params });
     },
+    withdrawResume: (resumeId) => {
+        return axiosClient.put(`/candidate/resumes/${resumeId}/withdraw`);
+    },
 
     // REcruiter API
     getEmployerJobs: () => {

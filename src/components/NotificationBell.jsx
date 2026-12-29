@@ -38,6 +38,11 @@ const NOTIFICATION_META = {
         badgeClass: 'bg-danger-subtle text-danger',
         route: '/profile',
     },
+    RESUME_WITHDRAWN: {
+        icon: 'bi-arrow-counterclockwise',
+        badgeClass: 'bg-warning-subtle text-warning-emphasis',
+        route: '/employer/dashboard',
+    },
 };
 
 const DEFAULT_META = {
